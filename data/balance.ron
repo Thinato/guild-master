@@ -172,6 +172,11 @@
         time_limit: 480.0,
         pull_early_chance: 0.3,
         early_pull_delay: 3.0,
+        early_pull_threat_mult: 1.5,
+        // A friend covering for a mistake removes this much of the party's snowball.
+        cover_snowball_relief: 0.6,
+        // Seconds a unit keeps standing in a pool after failing to react.
+        mistake_stand_time: 3.0,
         blame_opinion: 4.0,
         cover_opinion: 2.0,
         rage_quit_opinion: -55.0,
@@ -260,6 +265,8 @@
         expedition_hours: 18,
         // Crafters only pick up work orders they succeed at with at least this chance.
         min_order_success: 0.75,
+        // Default work grid: skill level at which a crafter works their profession unasked.
+        specialist_level: 40,
         // Founding guild specialists so the slice's rare node and recipes are reachable.
         starting_specialists: [("mining", (52, 62), Burning), ("blacksmithing", (50, 60), Interested), ("medicine", (30, 45), Interested)],
         trained_professions: (1, 3),

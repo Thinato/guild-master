@@ -54,7 +54,13 @@ pub fn random_class(world: &mut World, content: &ContentDb) -> String {
 }
 
 pub fn spawn_random(world: &mut World, content: &ContentDb, spawn: &Spawn) -> CharId {
-    let name = world.rng.pick(&content.names.first).cloned().unwrap_or_default();
+    // Avoid two living people sharing a first name (keeps logs and the UI readable).
+    let taken: Vec<&str> = world.chars.values().filter(|c| c.is_alive()).map(|c| c.name.as_str()).collect();
+    let free: Vec<&String> = content.names.first.iter().filter(|n| !taken.contains(&n.as_str())).collect();
+    let name = match world.rng.pick(&free) {
+        Some(n) => (*n).clone(),
+        None => world.rng.pick(&content.names.first).cloned().unwrap_or_default(),
+    };
     let family_name =
         spawn.family_name.clone().unwrap_or_else(|| world.rng.pick(&content.names.family).cloned().unwrap_or_default());
     let class = spawn.class.clone().unwrap_or_else(|| random_class(world, content));

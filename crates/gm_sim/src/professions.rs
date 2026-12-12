@@ -282,7 +282,7 @@ pub fn default_priorities(content: &ContentDb, c: &mut Character) {
         let prio = match s.passion {
             Passion::Averse => 0,
             Passion::Burning => 1,
-            _ if s.level >= 40 => 2,
+            _ if s.level >= content.balance.professions.specialist_level => 2,
             Passion::Interested => 3,
             _ => 0,
         };

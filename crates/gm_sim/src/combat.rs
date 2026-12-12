@@ -398,7 +398,7 @@ impl Battle {
             b.puller = Some(p);
             b.start_delay = b.bal.early_pull_delay;
             for e in n..b.units.len() {
-                b.units[e].threat.insert(p, b.bal.opener_threat * 1.5);
+                b.units[e].threat.insert(p, b.bal.opener_threat * b.bal.early_pull_threat_mult);
             }
             let text = format!("{} charges in before the party is ready!", b.units[p].name);
             b.event(EventKind::Mistake, text);
@@ -472,7 +472,7 @@ impl Battle {
             }
             let op = self.opinions.get(&(other, who)).copied().unwrap_or(0.0);
             if op >= self.friend_threshold {
-                self.snowball = (self.snowball - 0.6).max(0.0);
+                self.snowball = (self.snowball - self.bal.cover_snowball_relief).max(0.0);
                 self.covers.push((other, who));
             } else if op < 0.0 {
                 self.blames.push((other, who));
@@ -680,7 +680,8 @@ impl Battle {
                             let reaction = self.units[i].reaction;
                             let mistake = self.roll_mistake(i);
                             self.units[i].move_to = Some(out);
-                            self.units[i].move_at = now + reaction + if mistake { 3.0 } else { 0.0 };
+                            self.units[i].move_at =
+                                now + reaction + if mistake { self.bal.mistake_stand_time } else { 0.0 };
                             if mistake {
                                 let text = format!("{} stands in the {}.", self.units[i].name, ab.name.to_lowercase());
                                 self.event(EventKind::Mistake, text);

@@ -13,7 +13,8 @@ The first launch imports the project (a few seconds). To open it in the editor i
 `godot -e --path godot`, then press F5.
 
 Headless checks (no window): `./scripts/smoke-godot.sh` runs the bridge smoke test and a
-full expedition through the planner and dungeon screens.
+full expedition through the planner and dungeon screens. It expects `godot` on your PATH and
+`perl` (used as a timeout), and writes logs to `/tmp/gm_smoke.log` and `/tmp/gm_autoplay.log`.
 
 ## What you're looking at
 **The guild hall.** Your 12 members live on a daily schedule: sleeping in the barracks,
