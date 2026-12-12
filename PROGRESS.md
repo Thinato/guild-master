@@ -1,7 +1,7 @@
 # Progress
 
 ## Current milestone
-M10 done. Next: M11 — Saves and modding
+M11 done — all design-doc milestones (M0-M11) complete
 
 ## Done
 - M0: Cargo workspace (`gm_sim`, `gm_cli`, `gm_godot`), CI (fmt, clippy -D warnings, tests,
@@ -105,12 +105,25 @@ M10 done. Next: M11 — Saves and modding
   with ghost placement, Hall tab (room details, upgrade/demolish, build catalog, wage,
   packing), Work tab (priority grid; panel widens). Demo: `gm_cli hall`.
 
-## Next
-- M11 — Saves and modding: versioned compressed saves (World is serde; relations map has
-  struct keys -> serialize as a seq or use RON), commitment mode vs reload-anytime, load a
-  mod folder of RON files over the builtin content (`ContentDb::load_dir` exists; needs
-  merge/override semantics), save/load commands through the bridge + UI buttons.
-- Polish: master-looter assignment UI, officer roles, difficulty presets.
+- M11: `save.rs` — `GMSAVE` magic + u32 format version header, deflate-compressed RON of
+  `SaveFile` (version, game version, mods, date, World); newer formats refused; world
+  validated against loaded content; mod set must match; atomic write (tmp + rename);
+  `Sim::save_to` / `Sim::load_from`; save mode (Commitment / ReloadAnytime) in `NewGame` and
+  `World`. Saved games continue identically (test, incl. mid-battle). ron `integer128`
+  feature needed for the ChaCha RNG state. Content loading is layered (`Layer`,
+  `from_layers`, `with_mods`, `dir_layer`, `mod_dirs_in`): list files merge by id, items/
+  rooms per list, names append, balance replaced whole; `content.mods` names the stack.
+  `example_mods/wyrm_of_legend`, `mods/README.md`. gm_cli `--mod DIR` + `saves` demo.
+  Bridge: `new_game(seed, teller, name, commitment, mod_roots)`, `save_game`, `load_game`,
+  `is_commitment`, `mods_json`. Godot: start menu (`menu.gd`), daily + post-expedition
+  autosave (commitment -> one slot), Save/Load buttons in reload mode, mods from
+  `<repo>/mods` and `user://mods`; smoke test covers save/load and the menu path.
+
+## Next (beyond the design doc's milestones)
+- Hand-test the full game; UI polish (master-looter assignment, officer roles).
+- Difficulty presets (death chances etc. as a data-defined preset picked in the menu).
+- Scripting for mods (Lua/Rhai is an open question in the doc).
+- Save migrations once SAVE_VERSION moves past 1.
 
 ## Gotchas
 - Godot: run `godot --headless --path godot --import` after adding scripts; macOS has no

@@ -11,6 +11,7 @@ mod faith;
 mod hall;
 mod loot;
 mod people;
+mod saves;
 mod slice;
 mod soak;
 mod story;
@@ -21,10 +22,11 @@ pub struct Args {
     pub data: Option<String>,
     pub verbose: bool,
     pub storyteller: Option<String>,
+    pub mods: Vec<String>,
 }
 
 fn parse_args(rest: &[String]) -> Result<Args, String> {
-    let mut a = Args { seed: 7, days: 0, data: None, verbose: false, storyteller: None };
+    let mut a = Args { seed: 7, days: 0, data: None, verbose: false, storyteller: None, mods: Vec::new() };
     let mut it = rest.iter();
     while let Some(flag) = it.next() {
         let mut val = || it.next().cloned().ok_or(format!("{flag} needs a value"));
@@ -33,6 +35,7 @@ fn parse_args(rest: &[String]) -> Result<Args, String> {
             "--days" => a.days = val()?.parse().map_err(|e| format!("--days: {e}"))?,
             "--data" => a.data = Some(val()?),
             "--storyteller" => a.storyteller = Some(val()?),
+            "--mod" => a.mods.push(val()?),
             "-v" | "--verbose" => a.verbose = true,
             other => return Err(format!("unknown flag {other}")),
         }
@@ -41,17 +44,21 @@ fn parse_args(rest: &[String]) -> Result<Args, String> {
 }
 
 pub fn content(args: &Args) -> Arc<ContentDb> {
-    Arc::new(match &args.data {
-        Some(dir) => ContentDb::load_dir(std::path::Path::new(dir)).unwrap_or_else(|e| {
-            eprintln!("content error:\n{e}");
-            std::process::exit(2)
-        }),
-        None => ContentDb::builtin(),
-    })
+    let loaded = match &args.data {
+        Some(dir) => ContentDb::load_dir(std::path::Path::new(dir)),
+        None if !args.mods.is_empty() => {
+            ContentDb::with_mods(&args.mods.iter().map(std::path::PathBuf::from).collect::<Vec<_>>())
+        }
+        None => Ok(ContentDb::builtin()),
+    };
+    Arc::new(loaded.unwrap_or_else(|e| {
+        eprintln!("content error:\n{e}");
+        std::process::exit(2)
+    }))
 }
 
 const HELP: &str = "\
-gm_cli <demo> [--seed N] [--days N] [--data DIR] [--storyteller ID] [-v]
+gm_cli <demo> [--seed N] [--days N] [--data DIR] [--mod DIR]... [--storyteller ID] [-v]
 
 demos:
   mood      M1: simulate 30 days of guild life and print mood logs
@@ -64,6 +71,7 @@ demos:
   balance   tuning: win rates vs each boss by level and gear
   slice     the vertical slice played by an automated guild master (dungeon -> forge -> raid)
   hall      M10: rooms, stations, upgrades, spoilage, wages and packed supplies
+  saves     M11: save, load and keep playing identically; commitment mode; mods
   help      this text
 ";
 
@@ -88,6 +96,7 @@ fn main() {
         "balance" => balance::balance_demo(&args),
         "slice" => slice::slice_demo(&args),
         "hall" => hall::hall_demo(&args),
+        "saves" => saves::saves_demo(&args),
         _ => print!("{HELP}"),
     }
 }

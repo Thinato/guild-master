@@ -9,7 +9,8 @@
 ./scripts/build-godot.sh          # builds crates/gm_godot and copies it to godot/bin/
 godot --path godot                # play
 ```
-The first launch imports the project (a few seconds). To open it in the editor instead:
+The first launch imports the project (a few seconds). The start menu picks the guild name,
+storyteller, save mode and world seed, or continues a save. To open it in the editor instead:
 `godot -e --path godot`, then press F5.
 
 Headless checks (no window): `./scripts/smoke-godot.sh` runs the bridge smoke test and a
@@ -66,6 +67,17 @@ wipe); their kin grieve ("My sibling X died −30"), may swear vengeance on the 
 inherit an heirloom. A body left after a wipe keeps its gear until a later victory there
 brings it home.
 
+## Saves and mods
+- **Reload anytime:** the game autosaves every in-game day and after expeditions; **Save**
+  / **Load** in the top bar use one manual slot.
+- **Commitment:** one save, kept up to date automatically, no manual save or load. Every
+  death sticks.
+- Saves live in Godot's user folder (`~/Library/Application Support/Godot/app_userdata/
+  Guild Master/saves` on macOS).
+- **Mods:** drop mod folders into `mods/` (or the user folder's `mods/`). See
+  `mods/README.md`; an example is in `example_mods/wyrm_of_legend`. A save only loads with
+  the mods it was made with.
+
 ## Headless demos (no Godot needed)
 ```sh
 cargo run --release -p gm_cli -- help
@@ -73,5 +85,6 @@ cargo run --release -p gm_cli -- slice      # the whole vertical slice, played b
 cargo run --release -p gm_cli -- combat     # text combat log
 cargo run --release -p gm_cli -- story --storyteller trickster
 ```
-Useful flags: `--seed N`, `--days N`, `--data DIR` (load content from a folder of RON files).
+Useful flags: `--seed N`, `--days N`, `--data DIR` (load content from a folder of RON files),
+`--mod DIR` (layer a mod; repeatable). `gm_cli saves` shows saving, loading and mods.
 All content and balance numbers live in `data/*.ron`.

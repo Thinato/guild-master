@@ -1,0 +1,16 @@
+// Overrides the base game's Ashmaw (same id): tougher, and renamed.
+[
+    (
+        id: "ashmaw", name: "Ashmaw, Wyrm of Legend", level: 22, hp: 80000.0, damage: 55.0, swing: 2.2, range: 3.0,
+        domain: Fire, armor: 70.0, boss: true,
+        drops: 4, gold: (300, 500),
+        loot: [("ashmaw_fang", 1.0), ("furnace_heart", 0.8), ("wyrmscale_breastplate", 1.0), ("wyrmhide_jerkin", 1.0), ("smoldering_mantle", 1.0), ("wyrmscale_hauberk", 1.0), ("cinder_scepter", 1.0)],
+        abilities: [
+            (id: "searing_bite", name: "Searing Bite", kind: Cleave(3.5), damage: 70.0, first_at: 5.0, every: 9.0, domain: Fire),
+            (id: "magma_pool", name: "Magma Pool", kind: GroundPool(3.5, 45.0, 10.0), damage: 0.0, first_at: 8.0, every: 11.0, domain: Fire),
+            (id: "flame_breath", name: "Flame Breath", kind: RaidWide, damage: 55.0, first_at: 15.0, every: 20.0, domain: Fire),
+            (id: "molten_torrent", name: "Molten Torrent", kind: Cast(3.0), damage: 160.0, first_at: 25.0, every: 30.0, domain: Fire),
+            (id: "wyrm_fury", name: "Wyrm Fury", kind: Enrage, damage: 0.0, first_at: 240.0, every: 9999.0),
+        ],
+    ),
+]

@@ -52,3 +52,13 @@ Choices the design doc leaves open, defaulted so work can continue. Revisit any 
 - **Supplies:** default packing is one stew, flask, bandage and repair kit per member;
   stew and flasks are consumed at departure for a one-day buff, bandages and kits only when
   needed, leftovers come home.
+- **Save format:** RON (it handles the world's struct-keyed maps) compressed with deflate
+  (`flate2`), behind a `GMSAVE` + version header. Only format 1 exists; newer is refused.
+- **Saves and mods:** a save records its mod list and refuses to load under another, rather
+  than guessing.
+- **Commitment mode:** one autosaved slot (daily and after every expedition), no manual
+  save/load buttons. Reload mode: autosave plus one manual slot.
+- **Mod merging:** by id for every list; a mod's balance.ron replaces the whole file
+  (partial balance patches would need untyped merging — not worth it yet). Godot loads
+  mods from `<repo>/mods/*` and `user://mods/*`; the example ships in `example_mods/` so
+  it isn't on by default.

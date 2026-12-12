@@ -11,5 +11,7 @@ run -- --smoke 2>&1 | tee /tmp/gm_smoke.log | grep -E "smoke|SMOKE"
 grep -q "SMOKE PASS" /tmp/gm_smoke.log
 run -- --autoplay ember_mines --fast --quit-when-done 2>&1 | tee /tmp/gm_autoplay.log | grep -E "report:|ERROR"
 grep -q "report: The expedition to Ember Mines" /tmp/gm_autoplay.log
-if grep -q "SCRIPT ERROR" /tmp/gm_smoke.log /tmp/gm_autoplay.log; then echo "script errors found"; exit 1; fi
+run -- --menu --menu-new 2>&1 | tee /tmp/gm_menu.log | grep -E "MENU|ERROR"
+grep -q "MENU OK" /tmp/gm_menu.log
+if grep -q "SCRIPT ERROR" /tmp/gm_smoke.log /tmp/gm_autoplay.log /tmp/gm_menu.log; then echo "script errors found"; exit 1; fi
 echo "Godot smoke tests passed."

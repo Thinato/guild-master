@@ -17,6 +17,8 @@ pub struct NewGame {
     pub starting_gold: i64,
     pub storyteller: String,
     pub guild_name: String,
+    #[serde(default)]
+    pub save_mode: crate::save::SaveMode,
 }
 
 impl Default for NewGame {
@@ -28,6 +30,7 @@ impl Default for NewGame {
             starting_gold: 500,
             storyteller: "chronicler".into(),
             guild_name: "The Lantern Company".into(),
+            save_mode: crate::save::SaveMode::ReloadAnytime,
         }
     }
 }
@@ -140,6 +143,7 @@ impl Sim {
         let mut world = World::new(opts.seed);
         world.gold = opts.starting_gold;
         world.guild_name = opts.guild_name.clone();
+        world.save_mode = opts.save_mode;
         crate::hall::init(&mut world, &content);
         crate::storyteller::init(&mut world, &content, &opts.storyteller).unwrap_or_else(|_| {
             crate::storyteller::init(&mut world, &content, "chronicler").expect("default storyteller")

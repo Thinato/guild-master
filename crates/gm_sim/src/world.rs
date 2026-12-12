@@ -65,6 +65,7 @@ pub struct World {
     /// Log of the most recently finished expedition (for the report screen).
     pub last_expedition_log: Vec<String>,
     pub guild_name: String,
+    pub save_mode: crate::save::SaveMode,
     pub rooms: Vec<crate::hall::Room>,
     pub next_room_id: u32,
     /// Weekly wage per member, in gold.
@@ -110,6 +111,7 @@ impl World {
             expedition: None,
             last_expedition_log: Vec::new(),
             guild_name: "The Guild".into(),
+            save_mode: crate::save::SaveMode::ReloadAnytime,
             rooms: Vec::new(),
             next_room_id: 1,
             wage: 0,

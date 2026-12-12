@@ -5,7 +5,8 @@ extends Node3D
 ## User args (after `--`): --seed N, --storyteller ID, --smoke (run headless checks and quit),
 ## --screenshot PATH (save a frame and quit), --frames N, --autoplay DUNGEON (plan and start
 ## an expedition at frame 10 with the suggested party), --fast (max dungeon speed),
-## --quit-when-done (quit once the party is back, printing the report).
+## --quit-when-done (quit once the party is back, printing the report), --menu (show the
+## start menu even with other args). Without test args the start menu opens first.
 
 const SPEEDS := [0.0, 1.0, 4.0, 12.0]  # in-game hours per real second
 
@@ -24,14 +25,94 @@ var dungeon: Node3D
 var planner: CanvasLayer
 var placing := ""
 var placing_size := Vector2i.ZERO
+var menu: CanvasLayer
+var last_autosave_day := -1
+var testing := false
+
+
+const SAVE_DIR := "user://saves"
+
+
+## Folders whose subfolders are mods: the repo's mods/ and the user's mods folder.
+static func mod_roots() -> PackedStringArray:
+	return PackedStringArray([
+		ProjectSettings.globalize_path("res://").path_join("../mods").simplify_path(),
+		ProjectSettings.globalize_path("user://mods"),
+	])
+
+
+static func save_path(slot: String) -> String:
+	return ProjectSettings.globalize_path(SAVE_DIR.path_join(slot + ".sav"))
 
 
 func _ready() -> void:
 	args = _parse_args()
 	sim = GuildSim.new()
-	var err: String = sim.new_game(int(args.get("seed", "7")), args.get("storyteller", "chronicler"), "The Lantern Company")
+	testing = args.has("smoke") or args.has("autoplay") or args.has("screenshot") or args.has("planner") or args.has("menu-new")
+	if testing and not args.has("menu"):
+		var err: String = sim.new_game(int(args.get("seed", "7")), args.get("storyteller", "chronicler"), "The Lantern Company", false, PackedStringArray())
+		if err != "":
+			push_error(err)
+		_build_game()
+		if args.has("smoke"):
+			_smoke_test()
+	else:
+		menu = load("res://scripts/menu.gd").new()
+		menu.sim = sim
+		add_child(menu)
+		menu.new_game.connect(_on_menu_new)
+		menu.continue_game.connect(_on_menu_continue)
+
+
+func _on_menu_new(seed: int, storyteller: String, guild_name: String, commitment: bool) -> void:
+	var err: String = sim.new_game(seed, storyteller, guild_name, commitment, mod_roots())
 	if err != "":
-		push_error(err)
+		menu.show_error(err)
+		return
+	menu.queue_free()
+	_build_game()
+	_autosave()
+
+
+func _on_menu_continue(path: String) -> void:
+	var err: String = sim.load_game(path, mod_roots())
+	if err != "":
+		menu.show_error(err)
+		return
+	menu.queue_free()
+	_build_game()
+
+
+func _autosave() -> void:
+	if testing:
+		return  # test runs never touch the player's saves
+	var slot := "commitment" if sim.is_commitment() else "autosave"
+	var err: String = sim.save_game(save_path(slot))
+	if err != "":
+		ui.toast("Autosave failed: " + err)
+
+
+func _manual_save() -> void:
+	var err: String = sim.save_game(save_path("manual"))
+	ui.toast("Saved." if err == "" else "Save failed: " + err)
+
+
+func _manual_load() -> void:
+	if not FileAccess.file_exists(save_path("manual")):
+		ui.toast("No manual save yet.")
+		return
+	var err: String = sim.load_game(save_path("manual"), mod_roots())
+	if err != "":
+		ui.toast("Load failed: " + err)
+		return
+	hall.queue_free()
+	hall = preload("res://scripts/hall.gd").new()
+	add_child(hall)
+	refresh()
+	ui.toast("Loaded the manual save.")
+
+
+func _build_game() -> void:
 	hall = preload("res://scripts/hall.gd").new()
 	add_child(hall)
 	camera = Camera3D.new()
@@ -47,12 +128,13 @@ func _ready() -> void:
 	ui.build_requested.connect(func(kind: String, w: int, h: int):
 		placing = kind
 		placing_size = Vector2i(w, h))
+	ui.save_requested.connect(_manual_save)
+	ui.load_requested.connect(_manual_load)
+	ui.set_commitment(sim.is_commitment())
 	_set_speed(1)
 	refresh()
 	if snap.get("members", []).size() > 0:
 		_select(int(snap["members"][0]["id"]))
-	if args.has("smoke"):
-		_smoke_test()
 
 
 func _parse_args() -> Dictionary:
@@ -104,6 +186,15 @@ func refresh() -> void:
 
 func _process(delta: float) -> void:
 	frames += 1
+	if args.has("menu-new") and menu != null and frames == 5:
+		_on_menu_new(3, "hearth_keeper", "Test Company", true)
+	if args.has("menu-new") and frames == 30:
+		print("MENU %s: %d members, commitment=%s" % ["OK" if snap.get("members", []).size() >= 10 else "FAIL", snap.get("members", []).size(), sim.is_commitment()])
+		get_tree().quit()
+	if args.has("screenshot") and frames == int(args.get("frames", "90")):
+		_screenshot(args["screenshot"])
+	if ui == null:
+		return
 	if args.has("tab") and frames == 5:
 		ui.select_tab(int(args["tab"]))
 		if args.has("room"):
@@ -130,13 +221,15 @@ func _process(delta: float) -> void:
 			hour_accum -= h
 			sim.advance_hours(h)
 			refresh()
+			var day := int(snap.get("tick", 0)) / 24
+			if day != last_autosave_day:
+				last_autosave_day = day
+				_autosave()
 	hall.update_positions(delta)
 	if placing != "" and dungeon == null:
 		var cell: Vector2i = hall.ground_cell(camera, get_viewport().get_mouse_position())
 		hall.show_ghost(placing_size, cell)
 	_camera_input(delta)
-	if args.has("screenshot") and frames == int(args.get("frames", "90")):
-		_screenshot(args["screenshot"])
 
 
 func _camera_input(delta: float) -> void:
@@ -155,6 +248,8 @@ func _camera_input(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if ui == null:
+		return
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			cam_dist = max(8.0, cam_dist - 2.0)
@@ -238,6 +333,7 @@ func _leave_dungeon() -> void:
 		if e["letter"] and not lines.has(e["text"]):
 			lines.append(e["text"].split("\n")[0])
 	ui.show_report(lines)
+	_autosave()
 	if args.has("quit-when-done"):
 		for l in lines:
 			print("report: ", l)
@@ -280,5 +376,12 @@ func _smoke_test() -> void:
 	refresh()
 	print("smoke: expedition finished after %d steps; last log: %s" % [steps, snap["log"][-1]["text"]])
 	ok = ok and not sim.in_expedition()
+	var path := save_path("smoke_test")
+	var serr: String = sim.save_game(path)
+	var lerr: String = sim.load_game(path, PackedStringArray())
+	refresh()
+	print("smoke: save -> '%s', load -> '%s', %d members after load" % [serr, lerr, snap["members"].size()])
+	ok = ok and serr == "" and lerr == "" and snap["members"].size() > 0
+	DirAccess.remove_absolute(path)
 	print("SMOKE %s" % ("PASS" if ok else "FAIL"))
 	get_tree().quit(0 if ok else 1)

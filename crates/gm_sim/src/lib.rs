@@ -22,6 +22,7 @@ pub mod mood;
 pub mod professions;
 pub mod relations;
 pub mod rng;
+pub mod save;
 pub mod sim;
 pub mod snapshot;
 pub mod social;

@@ -1,0 +1,5 @@
+(
+    name: "Wyrm of Legend",
+    version: "1.0",
+    description: "Example mod: a harder Ashmaw and a new trait. Shows overriding by id and adding new ids.",
+)

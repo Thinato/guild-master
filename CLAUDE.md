@@ -9,6 +9,7 @@ Status and next steps: `PROGRESS.md`. Defaulted design choices: `DECISIONS.md`.
 - `crates/gm_godot` — gdext bridge: commands in (JSON), snapshots out (JSON). No game rules.
 - `godot/` — Godot 4 project (GDScript presentation only: scenes, UI, camera).
 - `data/` — all content and balance numbers as RON files.
+- `mods/` — player mod folders (layered over `data/` by id); `example_mods/` — examples.
 
 ## Hard rules
 1. **`gm_sim` never depends on an engine crate** (godot, gdext, bevy, ...), directly or

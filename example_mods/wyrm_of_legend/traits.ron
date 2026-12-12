@@ -1,0 +1,5 @@
+// Adds a new trait (new id). Base traits are untouched.
+[
+    (id: "dragonblooded", name: "Dragonblooded", desc: "Shrugs off flame; unsettling at dinner.",
+        modifiers: [(stat: Resist, value: 0.15, domain: Fire), (stat: SocialWarmth, value: -0.3)]),
+]

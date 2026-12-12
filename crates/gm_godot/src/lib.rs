@@ -3,6 +3,9 @@
 
 use std::sync::Arc;
 
+use std::path::{Path, PathBuf};
+
+use gm_sim::save::SaveMode;
 use gm_sim::{Command, ContentDb, NewGame, Sim};
 use godot::prelude::*;
 
@@ -20,14 +23,26 @@ pub struct GuildSim {
 
 #[godot_api]
 impl GuildSim {
-    /// Start a new game. Returns an error message, or "" on success.
+    /// Start a new game. `mod_roots` are folders whose subfolders are mods (loaded in name
+    /// order). Returns an error message, or "" on success.
     #[func]
-    fn new_game(&mut self, seed: i64, storyteller: GString, guild_name: GString) -> GString {
-        let content = Arc::new(ContentDb::builtin());
+    fn new_game(
+        &mut self,
+        seed: i64,
+        storyteller: GString,
+        guild_name: GString,
+        commitment: bool,
+        mod_roots: PackedStringArray,
+    ) -> GString {
+        let content = match load_content(&mod_roots) {
+            Ok(c) => Arc::new(c),
+            Err(e) => return GString::from(e.as_str()),
+        };
         let opts = NewGame {
             seed: seed as u64,
             storyteller: storyteller.to_string(),
             guild_name: guild_name.to_string(),
+            save_mode: if commitment { SaveMode::Commitment } else { SaveMode::ReloadAnytime },
             ..Default::default()
         };
         if !content.storytellers.contains_key(&opts.storyteller) {
@@ -92,6 +107,47 @@ impl GuildSim {
         GString::from(serde_json::to_string(&snap).unwrap_or_else(|_| "{}".into()).as_str())
     }
 
+    /// Save to an absolute path. Returns an error message or "".
+    #[func]
+    fn save_game(&self, path: GString) -> GString {
+        let Some(sim) = self.sim.as_ref() else { return GString::from("no game") };
+        match sim.save_to(Path::new(&path.to_string())) {
+            Ok(()) => GString::new(),
+            Err(e) => GString::from(e.as_str()),
+        }
+    }
+
+    /// Load a save made with the same mods. Returns an error message or "".
+    #[func]
+    fn load_game(&mut self, path: GString, mod_roots: PackedStringArray) -> GString {
+        let content = match load_content(&mod_roots) {
+            Ok(c) => Arc::new(c),
+            Err(e) => return GString::from(e.as_str()),
+        };
+        match Sim::load_from(content, Path::new(&path.to_string())) {
+            Ok(sim) => {
+                self.sim = Some(sim);
+                GString::new()
+            }
+            Err(e) => GString::from(e.as_str()),
+        }
+    }
+
+    #[func]
+    fn is_commitment(&self) -> bool {
+        self.sim.as_ref().is_some_and(|s| s.world.save_mode == SaveMode::Commitment)
+    }
+
+    /// Names of the mods found under these roots, in load order (JSON array).
+    #[func]
+    fn mods_json(&self, mod_roots: PackedStringArray) -> GString {
+        let names: Vec<String> = mod_dirs(&mod_roots)
+            .iter()
+            .map(|d| ContentDb::dir_layer(d).map(|l| l.name).unwrap_or_else(|e| format!("(broken: {e})")))
+            .collect();
+        GString::from(serde_json::to_string(&names).unwrap_or_default().as_str())
+    }
+
     /// Storyteller ids and names as JSON: [[id, name, desc], ...].
     #[func]
     fn storytellers_json(&self) -> GString {
@@ -100,4 +156,13 @@ impl GuildSim {
             content.storytellers.values().map(|s| (s.id.clone(), s.name.clone(), s.desc.clone())).collect();
         GString::from(serde_json::to_string(&list).unwrap_or_default().as_str())
     }
+}
+
+fn mod_dirs(roots: &PackedStringArray) -> Vec<PathBuf> {
+    roots.as_slice().iter().flat_map(|r| ContentDb::mod_dirs_in(Path::new(&r.to_string()))).collect()
+}
+
+fn load_content(roots: &PackedStringArray) -> Result<ContentDb, String> {
+    let dirs = mod_dirs(roots);
+    if dirs.is_empty() { Ok(ContentDb::builtin()) } else { ContentDb::with_mods(&dirs) }
 }

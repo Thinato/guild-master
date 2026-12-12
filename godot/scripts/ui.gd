@@ -7,6 +7,8 @@ signal member_selected(id: int)
 signal command(json: String)
 signal open_expedition
 signal build_requested(kind: String, w: int, h: int)
+signal save_requested
+signal load_requested
 
 var info_label: Label
 var tide_label: Label
@@ -33,6 +35,9 @@ var log_text: RichTextLabel
 var toasts: VBoxContainer
 var policy_button: OptionButton
 var speed_buttons: Array = []
+var save_button: Button
+var load_button: Button
+var mode_label: Label
 var selected_id := 0
 var last_toast_seq := -1
 var last_memorial_count := -1
@@ -85,6 +90,16 @@ func _build_top_bar() -> void:
 		policy_button.add_item("Loot: " + pol)
 	policy_button.item_selected.connect(func(i): command.emit(JSON.stringify({"type": "SetLootPolicy", "policy": POLICIES[i]})))
 	h.add_child(policy_button)
+	save_button = Button.new()
+	save_button.text = "Save"
+	save_button.pressed.connect(func(): save_requested.emit())
+	h.add_child(save_button)
+	load_button = Button.new()
+	load_button.text = "Load"
+	load_button.pressed.connect(func(): load_requested.emit())
+	h.add_child(load_button)
+	mode_label = Label.new()
+	h.add_child(mode_label)
 	tide_label = Label.new()
 	h.add_child(tide_label)
 
@@ -537,3 +552,11 @@ func show_report(lines: Array) -> void:
 
 func select_tab(i: int) -> void:
 	tabs.current_tab = i
+
+
+## Commitment mode: no manual saves or loads; the game autosaves into one slot.
+func set_commitment(on: bool) -> void:
+	save_button.visible = not on
+	load_button.visible = not on
+	mode_label.text = "Commitment" if on else ""
+	mode_label.tooltip_text = "One save, kept up to date automatically. Every death sticks."

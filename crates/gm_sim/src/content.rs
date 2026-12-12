@@ -154,11 +154,40 @@ pub struct RoomDef {
     pub tiers: Vec<RoomTier>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// rooms.ron: a mod may override the grid or starting layout, and add/override room kinds.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct RoomsFile {
-    pub grid: (i32, i32),
-    pub start: Vec<(String, i32, i32)>,
+    #[serde(default)]
+    pub grid: Option<(i32, i32)>,
+    #[serde(default)]
+    pub start: Option<Vec<(String, i32, i32)>>,
+    #[serde(default)]
     pub rooms: Vec<RoomDef>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+struct NamesFile {
+    #[serde(default)]
+    first: Vec<String>,
+    #[serde(default)]
+    family: Vec<String>,
+}
+
+/// Optional `mod.ron` in a mod folder.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ModManifest {
+    pub name: String,
+    #[serde(default)]
+    pub version: String,
+    #[serde(default)]
+    pub description: String,
+}
+
+/// One layer of content: the base game or a mod, with the source text of the files it has.
+#[derive(Debug, Clone)]
+pub struct Layer {
+    pub name: String,
+    pub files: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -456,10 +485,14 @@ pub struct SetDef {
     pub mods: Vec<Modifier>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// items.ron: every list optional so a mod can provide just the entries it adds or overrides.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 struct ItemsFile {
+    #[serde(default)]
     items: Vec<ItemDef>,
+    #[serde(default)]
     affixes: Vec<AffixDef>,
+    #[serde(default)]
     sets: Vec<SetDef>,
 }
 
@@ -979,6 +1012,8 @@ pub struct ContentDb {
     pub hall_grid: (i32, i32),
     pub hall_start: Vec<(String, i32, i32)>,
     pub names: NameLists,
+    /// Mods layered over the base game, in load order ("name version").
+    pub mods: Vec<String>,
 }
 
 macro_rules! content_files {
@@ -1065,48 +1100,164 @@ fn index<T: HasId>(file: &str, items: Vec<T>) -> Result<BTreeMap<String, T>, Str
     Ok(map)
 }
 
+/// Merge a list file across layers: later layers override entries with the same id and add new ones.
+fn merged<T: HasId + for<'de> Deserialize<'de>>(layers: &[Layer], file: &str) -> Result<BTreeMap<String, T>, String> {
+    let mut map = BTreeMap::new();
+    for l in layers {
+        if let Some(src) = l.files.get(file) {
+            let label = format!("{}/{file}", l.name);
+            for (id, item) in index(&label, parse::<Vec<T>>(&label, src)?)? {
+                map.insert(id, item);
+            }
+        }
+    }
+    Ok(map)
+}
+
+fn by_id<T: HasId>(items: Vec<T>, map: &mut BTreeMap<String, T>) {
+    for it in items {
+        map.insert(it.id().to_string(), it);
+    }
+}
+
 impl ContentDb {
     /// The content set compiled into the binary from `data/`.
     pub fn builtin() -> ContentDb {
-        Self::from_sources(|f| embedded_source(f).map(str::to_string).ok_or_else(|| f.into()))
-            .expect("embedded content must load and validate")
+        Self::from_layers(&[Self::builtin_layer()]).expect("embedded content must load and validate")
     }
 
-    /// Load a content set from a folder containing all of [`CONTENT_FILES`].
+    pub fn builtin_layer() -> Layer {
+        Layer {
+            name: "base".into(),
+            files: CONTENT_FILES
+                .iter()
+                .filter_map(|f| embedded_source(f).map(|s| (f.to_string(), s.to_string())))
+                .collect(),
+        }
+    }
+
+    /// Read whichever content files a folder has (a mod needs only the files it changes).
+    pub fn dir_layer(dir: &Path) -> Result<Layer, String> {
+        let manifest = std::fs::read_to_string(dir.join("mod.ron")).ok();
+        let name = match manifest {
+            Some(src) => {
+                let m: ModManifest = parse(&format!("{}/mod.ron", dir.display()), &src)?;
+                if m.version.is_empty() { m.name } else { format!("{} {}", m.name, m.version) }
+            }
+            None => dir.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "mod".into()),
+        };
+        let mut files = BTreeMap::new();
+        for f in CONTENT_FILES {
+            let path = dir.join(f);
+            if path.exists() {
+                files.insert(
+                    f.to_string(),
+                    std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?,
+                );
+            }
+        }
+        Ok(Layer { name, files })
+    }
+
+    /// Load a complete content set from a folder containing all of [`CONTENT_FILES`].
     pub fn load_dir(dir: &Path) -> Result<ContentDb, String> {
-        Self::from_sources(|f| {
-            std::fs::read_to_string(dir.join(f)).map_err(|e| format!("{}: {e}", dir.join(f).display()))
-        })
+        let layer = Self::dir_layer(dir)?;
+        if let Some(missing) = CONTENT_FILES.iter().find(|f| !layer.files.contains_key(**f)) {
+            return Err(format!("{}: missing {missing}", dir.display()));
+        }
+        Self::from_layers(&[Layer { name: "base".into(), ..layer }])
     }
 
+    /// The base game plus mod folders, applied in the given order.
+    pub fn with_mods(mod_dirs: &[std::path::PathBuf]) -> Result<ContentDb, String> {
+        let mut layers = vec![Self::builtin_layer()];
+        for d in mod_dirs {
+            layers.push(Self::dir_layer(d)?);
+        }
+        Self::from_layers(&layers)
+    }
+
+    /// Every subfolder of `dir`, in name order (missing folder = no mods).
+    pub fn mod_dirs_in(dir: &Path) -> Vec<std::path::PathBuf> {
+        let mut out: Vec<std::path::PathBuf> = std::fs::read_dir(dir)
+            .map(|rd| rd.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.is_dir()).collect())
+            .unwrap_or_default();
+        out.sort();
+        out
+    }
+
+    /// Build a full single-layer content set from a file reader (tests, tools).
     pub fn from_sources(mut read: impl FnMut(&str) -> Result<String, String>) -> Result<ContentDb, String> {
-        let items: ItemsFile = parse("items.ron", &read("items.ron")?)?;
-        let rooms: RoomsFile = parse("rooms.ron", &read("rooms.ron")?)?;
+        let mut files = BTreeMap::new();
+        for f in CONTENT_FILES {
+            files.insert(f.to_string(), read(f)?);
+        }
+        Self::from_layers(&[Layer { name: "base".into(), files }])
+    }
+
+    pub fn from_layers(layers: &[Layer]) -> Result<ContentDb, String> {
+        if layers.is_empty() {
+            return Err("no content layers".into());
+        }
+        let last = |file: &str| layers.iter().rev().find_map(|l| l.files.get(file).map(|s| (l, s)));
+        let (bl, bsrc) = last("balance.ron").ok_or("no balance.ron")?;
+        let balance: Balance = parse(&format!("{}/balance.ron", bl.name), bsrc)?;
+        let (mut items, mut affixes, mut sets) = (BTreeMap::new(), BTreeMap::new(), BTreeMap::new());
+        let (mut rooms, mut grid, mut start) = (BTreeMap::new(), None, None);
+        let mut names = NameLists { first: Vec::new(), family: Vec::new() };
+        for l in layers {
+            if let Some(src) = l.files.get("items.ron") {
+                let f: ItemsFile = parse(&format!("{}/items.ron", l.name), src)?;
+                by_id(f.items, &mut items);
+                by_id(f.affixes, &mut affixes);
+                by_id(f.sets, &mut sets);
+            }
+            if let Some(src) = l.files.get("rooms.ron") {
+                let f: RoomsFile = parse(&format!("{}/rooms.ron", l.name), src)?;
+                grid = f.grid.or(grid);
+                start = f.start.or(start);
+                by_id(f.rooms, &mut rooms);
+            }
+            if let Some(src) = l.files.get("names.ron") {
+                let f: NamesFile = parse(&format!("{}/names.ron", l.name), src)?;
+                for n in f.first {
+                    if !names.first.contains(&n) {
+                        names.first.push(n);
+                    }
+                }
+                for n in f.family {
+                    if !names.family.contains(&n) {
+                        names.family.push(n);
+                    }
+                }
+            }
+        }
         let db = ContentDb {
-            hall_grid: rooms.grid,
-            hall_start: rooms.start,
-            rooms: index("rooms.ron", rooms.rooms)?,
-            items: index("items.ron", items.items)?,
-            affixes: index("items.ron", items.affixes)?,
-            sets: index("items.ron", items.sets)?,
-            balance: parse("balance.ron", &read("balance.ron")?)?,
-            classes: index("classes.ron", parse("classes.ron", &read("classes.ron")?)?)?,
-            traits: index("traits.ron", parse("traits.ron", &read("traits.ron")?)?)?,
-            thoughts: index("thoughts.ron", parse("thoughts.ron", &read("thoughts.ron")?)?)?,
-            effects: index("effects.ron", parse("effects.ron", &read("effects.ron")?)?)?,
-            gods: index("gods.ron", parse("gods.ron", &read("gods.ron")?)?)?,
-            abilities: index("abilities.ron", parse("abilities.ron", &read("abilities.ron")?)?)?,
-            enemies: index("enemies.ron", parse("enemies.ron", &read("enemies.ron")?)?)?,
-            dungeons: index("dungeons.ron", parse("dungeons.ron", &read("dungeons.ron")?)?)?,
-            injuries: index("injuries.ron", parse("injuries.ron", &read("injuries.ron")?)?)?,
-            professions: index("professions.ron", parse("professions.ron", &read("professions.ron")?)?)?,
-            materials: index("materials.ron", parse("materials.ron", &read("materials.ron")?)?)?,
-            nodes: index("nodes.ron", parse("nodes.ron", &read("nodes.ron")?)?)?,
-            recipes: index("recipes.ron", parse("recipes.ron", &read("recipes.ron")?)?)?,
-            storytellers: index("storytellers.ron", parse("storytellers.ron", &read("storytellers.ron")?)?)?,
-            events: index("events.ron", parse("events.ron", &read("events.ron")?)?)?,
-            rivals: index("rivals.ron", parse("rivals.ron", &read("rivals.ron")?)?)?,
-            names: parse("names.ron", &read("names.ron")?)?,
+            hall_grid: grid.ok_or("rooms.ron: no grid")?,
+            hall_start: start.ok_or("rooms.ron: no start layout")?,
+            rooms,
+            items,
+            affixes,
+            sets,
+            balance,
+            classes: merged(layers, "classes.ron")?,
+            traits: merged(layers, "traits.ron")?,
+            thoughts: merged(layers, "thoughts.ron")?,
+            effects: merged(layers, "effects.ron")?,
+            gods: merged(layers, "gods.ron")?,
+            abilities: merged(layers, "abilities.ron")?,
+            enemies: merged(layers, "enemies.ron")?,
+            dungeons: merged(layers, "dungeons.ron")?,
+            injuries: merged(layers, "injuries.ron")?,
+            professions: merged(layers, "professions.ron")?,
+            materials: merged(layers, "materials.ron")?,
+            nodes: merged(layers, "nodes.ron")?,
+            recipes: merged(layers, "recipes.ron")?,
+            storytellers: merged(layers, "storytellers.ron")?,
+            events: merged(layers, "events.ron")?,
+            rivals: merged(layers, "rivals.ron")?,
+            names,
+            mods: layers.iter().skip(1).map(|l| l.name.clone()).collect(),
         };
         db.validate()?;
         Ok(db)
@@ -1302,6 +1453,9 @@ impl ContentDb {
                 errs.push(format!("balance.hall.default_packing: '{m}' is not a supply"));
             }
         }
+        if self.names.first.is_empty() || self.names.family.is_empty() {
+            errs.push("names.ron needs first and family names".into());
+        }
         if self.storytellers.is_empty() {
             errs.push("storytellers.ron is empty".into());
         }
@@ -1361,6 +1515,35 @@ mod tests {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
         let db = ContentDb::load_dir(&dir).unwrap();
         assert_eq!(db.classes.len(), ContentDb::builtin().classes.len());
+    }
+
+    #[test]
+    fn mods_override_and_add_by_id() {
+        let mut files = BTreeMap::new();
+        files.insert(
+            "enemies.ron".to_string(),
+            r#"[(id: "ashmaw", name: "Ashmaw the Lesser", level: 20, hp: 1000.0, damage: 10.0, swing: 2.0, range: 3.0, domain: Fire, armor: 0.0, boss: true)]"#
+                .to_string(),
+        );
+        files.insert(
+            "traits.ron".to_string(),
+            r#"[(id: "iron_stomach", name: "Iron stomach", desc: "Eats anything.")]"#.to_string(),
+        );
+        let db =
+            ContentDb::from_layers(&[ContentDb::builtin_layer(), Layer { name: "test_mod".into(), files }]).unwrap();
+        assert_eq!(db.enemies["ashmaw"].hp, 1000.0, "override by id");
+        assert!(db.traits.contains_key("iron_stomach"), "new id added");
+        assert!(db.traits.contains_key("greedy"), "base entries kept");
+        assert_eq!(db.mods, vec!["test_mod".to_string()]);
+    }
+
+    #[test]
+    fn broken_mod_reference_is_rejected() {
+        let mut files = BTreeMap::new();
+        files.insert("dungeons.ron".to_string(), r#"[(id: "x", name: "X", kind: Dungeon, level: 1, party: (1, 5), desc: "", encounters: [(name: "a", enemies: ["nobody"])])]"#.to_string());
+        let err =
+            ContentDb::from_layers(&[ContentDb::builtin_layer(), Layer { name: "bad".into(), files }]).unwrap_err();
+        assert!(err.contains("nobody"), "{err}");
     }
 
     #[test]
