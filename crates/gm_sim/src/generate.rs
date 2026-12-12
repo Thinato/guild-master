@@ -101,6 +101,11 @@ pub fn spawn_random(world: &mut World, content: &ContentDb, spawn: &Spawn) -> Ch
         equipment: BTreeMap::new(),
         loot_count: 0,
         joined_day: world.day(),
+        professions: BTreeMap::new(),
+        work_priority: BTreeMap::new(),
+        renown: 0,
     };
+    let mut c = c;
+    crate::professions::random_skills(world, content, &mut c);
     world.chars.insert(c)
 }

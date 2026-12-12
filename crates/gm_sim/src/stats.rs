@@ -30,6 +30,7 @@ pub enum Stat {
     MentorAura,
     LearnRate,
     LootLuck,
+    RareFind,
     // Professions
     GatherYield,
     CritFailChance,

@@ -1193,7 +1193,15 @@ pub fn resolve(world: &mut World, content: &ContentDb, battle: &Battle, place: &
     }
 
     // The downed: death rolls (worse on a wipe), miracles, injuries.
-    let death_p = if battle.outcome == Some(Outcome::Wipe) { bal.wipe_death_chance } else { bal.death_chance_on_down };
+    let mut death_p =
+        if battle.outcome == Some(Outcome::Wipe) { bal.wipe_death_chance } else { bal.death_chance_on_down };
+    // The best medic still standing patches up the downed.
+    if let Some((medic, level)) = crate::professions::best_medic(world, &survivors) {
+        death_p *= 1.0 - level as f32 / 100.0 * content.balance.professions.medicine_death_reduction;
+        if party.iter().any(|u| u.state == UnitState::Downed) {
+            crate::professions::grant_xp(world, content, medic, "medicine", level, true);
+        }
+    }
     for u in party.iter().filter(|u| u.state == UnitState::Downed) {
         let c = u.char_id.unwrap();
         if world.rng.chance(death_p) {

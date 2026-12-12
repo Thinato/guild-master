@@ -53,6 +53,15 @@ pub struct World {
     pub dkp: std::collections::BTreeMap<CharId, i32>,
     pub officers: Vec<CharId>,
     pub bodies: Vec<crate::loot::Body>,
+    pub stockpile: std::collections::BTreeMap<String, u32>,
+    pub work_orders: Vec<crate::professions::WorkOrder>,
+    /// Crafter -> (recipe, hours done).
+    pub craft_progress: std::collections::BTreeMap<CharId, (String, f32)>,
+    /// (dungeon, node index) -> day the destroyed node grows back.
+    pub destroyed_nodes: std::collections::BTreeMap<(String, usize), i64>,
+    /// Raid id -> day the lockout resets.
+    pub lockouts: std::collections::BTreeMap<String, i64>,
+    pub expedition: Option<crate::expedition::Expedition>,
     pub log: Vec<LogEntry>,
     pub next_log_seq: u64,
     /// Headless convenience: auto-assign preferred specs at the unlock level.
@@ -76,6 +85,12 @@ impl World {
             dkp: Default::default(),
             officers: Vec::new(),
             bodies: Vec::new(),
+            stockpile: Default::default(),
+            work_orders: Vec::new(),
+            craft_progress: Default::default(),
+            destroyed_nodes: Default::default(),
+            lockouts: Default::default(),
+            expedition: None,
             log: Vec::new(),
             next_log_seq: 0,
             auto_spec: false,

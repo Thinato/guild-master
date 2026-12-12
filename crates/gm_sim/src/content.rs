@@ -88,6 +88,119 @@ pub struct Balance {
     pub faith: FaithBalance,
     pub combat: CombatBalance,
     pub loot: LootBalance,
+    pub professions: ProfessionBalance,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub enum Passion {
+    Averse,
+    None,
+    Interested,
+    Burning,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct OddsRow {
+    pub max_gap: i32,
+    pub success: f32,
+    pub crit_fail: f32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct QualityRow {
+    pub min_margin: i32,
+    pub weights: BTreeMap<Quality, f32>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProfessionBalance {
+    pub odds: Vec<OddsRow>,
+    pub xp_per_attempt: f32,
+    pub xp_level_gap: Vec<GapRow>,
+    pub xp_base: f32,
+    pub xp_growth: f32,
+    pub failure_xp_mult: f32,
+    pub passion_xp: BTreeMap<Passion, f32>,
+    pub quality_by_margin: Vec<QualityRow>,
+    pub craft_quality_margin: f32,
+    pub yield_per_margin: f32,
+    pub rare_per_margin: f32,
+    pub gather_hours: f32,
+    pub gather_injury_chance: f32,
+    pub risky_injury_chance: f32,
+    pub repair_points_per_hour: f32,
+    pub medicine_death_reduction: f32,
+    pub medicine_heal_bonus: f32,
+    pub expedition_hours: u64,
+    pub min_order_success: f32,
+    pub starting_specialists: Vec<(String, (u32, u32), Passion)>,
+    pub trained_professions: (u32, u32),
+    pub trained_level: (u32, u32),
+    pub passion_chances: BTreeMap<Passion, f32>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ProfKind {
+    Gathering,
+    Crafting,
+    Service,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PerkDef {
+    pub level: u32,
+    pub name: String,
+    pub mods: Vec<Modifier>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProfessionDef {
+    pub id: String,
+    pub name: String,
+    pub kind: ProfKind,
+    #[serde(default)]
+    pub risky: bool,
+    #[serde(default)]
+    pub perks: Vec<PerkDef>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MaterialDef {
+    pub id: String,
+    pub name: String,
+    pub value: i64,
+    #[serde(default)]
+    pub effect: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct NodeDef {
+    pub id: String,
+    pub name: String,
+    pub profession: String,
+    pub level: u32,
+    pub material: String,
+    #[serde(rename = "yield")]
+    pub yield_range: (u32, u32),
+    #[serde(default)]
+    pub rare: Option<(String, f32)>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum RecipeOutput {
+    Item(String),
+    Material(String, u32),
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RecipeDef {
+    pub id: String,
+    pub name: String,
+    pub profession: String,
+    pub level: u32,
+    pub hours: f32,
+    pub inputs: Vec<(String, u32)>,
+    pub output: RecipeOutput,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -371,6 +484,8 @@ pub struct DungeonDef {
     pub party: (usize, usize),
     pub desc: String,
     pub encounters: Vec<EncounterDef>,
+    #[serde(default)]
+    pub nodes: Vec<(String, usize)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -687,6 +802,10 @@ pub struct ContentDb {
     pub items: BTreeMap<String, ItemDef>,
     pub affixes: BTreeMap<String, AffixDef>,
     pub sets: BTreeMap<String, SetDef>,
+    pub professions: BTreeMap<String, ProfessionDef>,
+    pub materials: BTreeMap<String, MaterialDef>,
+    pub nodes: BTreeMap<String, NodeDef>,
+    pub recipes: BTreeMap<String, RecipeDef>,
     pub names: NameLists,
 }
 
@@ -715,6 +834,10 @@ content_files!(
     "dungeons.ron",
     "injuries.ron",
     "items.ron",
+    "professions.ron",
+    "materials.ron",
+    "nodes.ron",
+    "recipes.ron",
     "names.ron"
 );
 
@@ -725,8 +848,22 @@ macro_rules! has_id {
     ($($t:ty),*) => { $(impl HasId for $t { fn id(&self) -> &str { &self.id } })* };
 }
 has_id!(
-    ClassDef, TraitDef, ThoughtDef, EffectDef, GodDef, AbilityDef, EnemyDef, DungeonDef, InjuryDef, ItemDef, AffixDef,
-    SetDef
+    ClassDef,
+    TraitDef,
+    ThoughtDef,
+    EffectDef,
+    GodDef,
+    AbilityDef,
+    EnemyDef,
+    DungeonDef,
+    InjuryDef,
+    ItemDef,
+    AffixDef,
+    SetDef,
+    ProfessionDef,
+    MaterialDef,
+    NodeDef,
+    RecipeDef
 );
 
 fn parse<T: for<'de> Deserialize<'de>>(file: &str, src: &str) -> Result<T, String> {
@@ -778,6 +915,10 @@ impl ContentDb {
             enemies: index("enemies.ron", parse("enemies.ron", &read("enemies.ron")?)?)?,
             dungeons: index("dungeons.ron", parse("dungeons.ron", &read("dungeons.ron")?)?)?,
             injuries: index("injuries.ron", parse("injuries.ron", &read("injuries.ron")?)?)?,
+            professions: index("professions.ron", parse("professions.ron", &read("professions.ron")?)?)?,
+            materials: index("materials.ron", parse("materials.ron", &read("materials.ron")?)?)?,
+            nodes: index("nodes.ron", parse("nodes.ron", &read("nodes.ron")?)?)?,
+            recipes: index("recipes.ron", parse("recipes.ron", &read("recipes.ron")?)?)?,
             names: parse("names.ron", &read("names.ron")?)?,
         };
         db.validate()?;
@@ -881,7 +1022,50 @@ impl ContentDb {
                 }
             }
         }
+        for n in self.nodes.values() {
+            if !self.professions.contains_key(&n.profession) {
+                errs.push(format!("node '{}' uses unknown profession '{}'", n.id, n.profession));
+            }
+            let rare = n.rare.as_ref().map(|r| &r.0);
+            for m in std::iter::once(&n.material).chain(rare) {
+                if !self.materials.contains_key(m) {
+                    errs.push(format!("node '{}' yields unknown material '{m}'", n.id));
+                }
+            }
+        }
+        for r in self.recipes.values() {
+            if !self.professions.contains_key(&r.profession) {
+                errs.push(format!("recipe '{}' uses unknown profession '{}'", r.id, r.profession));
+            }
+            for (m, _) in &r.inputs {
+                if !self.materials.contains_key(m) {
+                    errs.push(format!("recipe '{}' needs unknown material '{m}'", r.id));
+                }
+            }
+            match &r.output {
+                RecipeOutput::Item(i) if !self.items.contains_key(i) => {
+                    errs.push(format!("recipe '{}' makes unknown item '{i}'", r.id))
+                }
+                RecipeOutput::Material(m, _) if !self.materials.contains_key(m) => {
+                    errs.push(format!("recipe '{}' makes unknown material '{m}'", r.id))
+                }
+                _ => {}
+            }
+        }
+        for (p, _, _) in &self.balance.professions.starting_specialists {
+            if !self.professions.contains_key(p) {
+                errs.push(format!("balance.professions.starting_specialists: unknown profession '{p}'"));
+            }
+        }
         for d in self.dungeons.values() {
+            for (n, after) in &d.nodes {
+                if !self.nodes.contains_key(n) {
+                    errs.push(format!("dungeon '{}' has unknown node '{n}'", d.id));
+                }
+                if *after >= d.encounters.len() {
+                    errs.push(format!("dungeon '{}' node '{n}' comes after missing encounter {after}", d.id));
+                }
+            }
             for enc in &d.encounters {
                 for e in &enc.enemies {
                     if !self.enemies.contains_key(e) {

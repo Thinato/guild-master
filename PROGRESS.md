@@ -1,7 +1,7 @@
 # Progress
 
 ## Current milestone
-M6 — Professions (next)
+M7 — Storyteller (next)
 
 ## Done
 - M0: Cargo workspace (`gm_sim`, `gm_cli`, `gm_godot`), CI (fmt, clippy -D warnings, tests,
@@ -45,12 +45,26 @@ M6 — Professions (next)
   rival-got-drop, heirlooms to closest kin (relic slot keepsake), bodies left after wipes and
   recovered on the next victory there). `life::kill` now takes `body_in`. Demo: `gm_cli loot`.
 
+- M6: `professions.ron` (13 professions, perks), `materials.ron`, `nodes.ron`, `recipes.ron`,
+  dungeon resource tables (`dungeons.ron` nodes with "after encounter"). `professions.rs`:
+  ProfSkill (level/xp/passion incl. Averse), level-gap odds + crit fail, XP by gap (none 20+
+  below), passion XP + work thoughts, perks per profession (`prof_stat`), gathering (yield /
+  rare finds by margin), crafting (inputs consumed, quality by margin + CraftQuality, signed
+  "Forged by", renown, risky injuries), work orders (Count / UntilStock, reservation,
+  min success 0.75), smiths repair gear, medicine (death chance in combat, infirmary speed),
+  random skills + founding specialists (miner 52-62, smith 50-60, medic). `expedition.rs`:
+  steppable `Expedition` (validate party/lockout/laid up, party thoughts, fight -> resolve ->
+  gather -> next, destroyed nodes until weekly reset, raid lockouts, haul to stockpile).
+  `Sim`: tick pauses during expeditions; `step_expedition`, `run_expedition`; commands
+  SetWorkPriority, AddWorkOrder, CancelWorkOrder, EquipItem, StartExpedition, CombatOrder.
+  Demo: `gm_cli craft`.
+
 ## Next
-- M6 — Professions: profession levels + passions, mastery perks, level-gap success / crit
-  fail (destroyed nodes), recipes from data, quality by margin, dungeon resource tables and
-  gathering during runs, work orders. Demo: dungeon run with a miner, then crafting.
-  Also add an `expedition.rs` that chains encounters + gathering (needed by M9 too).
-  Raid boss still too strong; tune once Emberite plate exists.
+- M7 — Storyteller: 3 storytellers (data), event system (world/divine/social/economic/home
+  events), rival guilds (realm-first race, worship into tides via `world.npc_worship`),
+  mental breaks wired to events (sulk -> `Activity::Sulking`, tantrum, duel, quit/defect).
+  Replace placeholder `life::applicants` with storyteller applicants.
+- Raid boss (Ashmaw 52k hp) still too strong for level 16-20; tune in M7/M9 with Emberite.
 
 ## Gotchas
 - rustfmt max_width 120 (rustfmt.toml); python/sed replacements must match formatted code.

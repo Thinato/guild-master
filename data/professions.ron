@@ -1,0 +1,35 @@
+// Professions. Perks unlock at the listed levels and only apply while doing that work.
+// risky: a critical failure while crafting can injure the crafter.
+[
+    (id: "mining", name: "Mining", kind: Gathering, perks: [
+        (level: 25, name: "Prospector", mods: [(stat: GatherYield, value: 0.25)]),
+        (level: 50, name: "Gemfinder", mods: [(stat: RareFind, value: 0.15)]),
+        (level: 75, name: "Deep Delver", mods: [(stat: CritFailChance, value: -0.10)]),
+        (level: 100, name: "Heart of the Mountain", mods: [(stat: GatherYield, value: 0.5)]),
+    ]),
+    (id: "herbalism", name: "Herbalism", kind: Gathering, perks: [
+        (level: 25, name: "Green Thumb", mods: [(stat: GatherYield, value: 0.25)]),
+        (level: 50, name: "Rare Bloom", mods: [(stat: RareFind, value: 0.15)]),
+    ]),
+    (id: "skinning", name: "Skinning", kind: Gathering, perks: [
+        (level: 25, name: "Clean Cuts", mods: [(stat: GatherYield, value: 0.25)]),
+    ]),
+    (id: "fishing", name: "Fishing", kind: Gathering, perks: [
+        (level: 25, name: "Patient Line", mods: [(stat: GatherYield, value: 0.25)]),
+        (level: 50, name: "Deepwater Angler", mods: [(stat: RareFind, value: 0.15)]),
+    ]),
+    (id: "blacksmithing", name: "Blacksmithing", kind: Crafting, perks: [
+        (level: 25, name: "Steady Hammer", mods: [(stat: CritFailChance, value: -0.05)]),
+        (level: 50, name: "Master of the Forge", mods: [(stat: CraftQuality, value: 0.5)]),
+        (level: 75, name: "Swift Smith", mods: [(stat: WorkSpeed, value: 0.5)]),
+        (level: 100, name: "Living Legend", mods: [(stat: CraftQuality, value: 1.0)]),
+    ]),
+    (id: "tailoring", name: "Tailoring", kind: Crafting, perks: [(level: 50, name: "Fine Stitching", mods: [(stat: CraftQuality, value: 0.5)])]),
+    (id: "leatherworking", name: "Leatherworking", kind: Crafting, perks: [(level: 50, name: "Supple Hides", mods: [(stat: CraftQuality, value: 0.5)])]),
+    (id: "jewelcrafting", name: "Jewelcrafting", kind: Crafting, perks: [(level: 50, name: "Flawless Cuts", mods: [(stat: CraftQuality, value: 0.5)])]),
+    (id: "enchanting", name: "Enchanting", kind: Crafting, perks: [(level: 50, name: "Runebinder", mods: [(stat: CraftQuality, value: 0.5)])]),
+    (id: "alchemy", name: "Alchemy", kind: Crafting, risky: true, perks: [(level: 50, name: "Stable Mixtures", mods: [(stat: CritFailChance, value: -0.1)])]),
+    (id: "cooking", name: "Cooking", kind: Crafting, perks: [(level: 50, name: "Feastmaker", mods: [(stat: GatherYield, value: 0.25)])]),
+    (id: "engineering", name: "Engineering", kind: Crafting, risky: true, perks: [(level: 50, name: "Blast Shields", mods: [(stat: CritFailChance, value: -0.1)])]),
+    (id: "medicine", name: "Medicine", kind: Service, perks: [(level: 50, name: "Field Surgeon", mods: [(stat: WorkSpeed, value: 0.5)])]),
+]

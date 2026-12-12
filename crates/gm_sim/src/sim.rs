@@ -27,11 +27,72 @@ impl Default for NewGame {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type")]
 pub enum Command {
-    SetSpec { who: u64, spec: String },
-    HoldFuneral { who: u64 },
-    SetLootPolicy { policy: crate::loot::LootPolicy },
-    AssignLoot { item: u64, to: u64 },
+    SetSpec {
+        who: u64,
+        spec: String,
+    },
+    HoldFuneral {
+        who: u64,
+    },
+    SetLootPolicy {
+        policy: crate::loot::LootPolicy,
+    },
+    AssignLoot {
+        item: u64,
+        to: u64,
+    },
     RepairGear,
+    SetWorkPriority {
+        who: u64,
+        profession: String,
+        priority: u8,
+    },
+    AddWorkOrder {
+        recipe: String,
+        target: crate::professions::OrderTarget,
+    },
+    CancelWorkOrder {
+        recipe: String,
+    },
+    EquipItem {
+        item: u64,
+        who: u64,
+    },
+    StartExpedition {
+        spec: ExpeditionCommand,
+    },
+    /// Orders during an expedition fight.
+    CombatOrder {
+        order: crate::combat::Order,
+    },
+}
+
+/// An expedition request with plain integer ids (for the engine bridge).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ExpeditionCommand {
+    pub dungeon: String,
+    pub party: Vec<u64>,
+    #[serde(default)]
+    pub interrupter: Option<u64>,
+    #[serde(default)]
+    pub cooldowns_at: Option<f32>,
+    /// node id -> gatherer
+    #[serde(default)]
+    pub gatherers: std::collections::BTreeMap<String, u64>,
+}
+
+impl ExpeditionCommand {
+    pub fn to_spec(&self) -> crate::expedition::ExpeditionSpec {
+        crate::expedition::ExpeditionSpec {
+            dungeon: self.dungeon.clone(),
+            party: self.party.iter().map(|&p| CharId::from_u64(p)).collect(),
+            plan: crate::combat::Plan {
+                interrupter: self.interrupter.map(CharId::from_u64),
+                cooldowns_at: self.cooldowns_at,
+            },
+            gatherers: self.gatherers.iter().map(|(k, &v)| (k.clone(), CharId::from_u64(v))).collect(),
+        }
+    }
 }
 
 pub struct Sim {
@@ -51,6 +112,17 @@ impl Sim {
         for i in 0..pairs {
             let of = world.active_ids()[i * 3];
             crate::life::spawn_sibling(&mut world, &content, of, opts.level_range);
+        }
+        // Founding specialists, so the rare node and its recipes are within reach.
+        let members = world.active_ids();
+        for (i, (prof, (lo, hi), passion)) in content.balance.professions.starting_specialists.iter().enumerate() {
+            if let Some(&m) = members.get(i * 2 + 1) {
+                let level = world.rng.range_i(*lo as i64, *hi as i64) as u32;
+                let c = &mut world.chars[m];
+                c.professions.insert(prof.clone(), crate::professions::ProfSkill { level, xp: 0.0, passion: *passion });
+                c.work_priority.clear();
+                crate::professions::default_priorities(&content, c);
+            }
         }
         for id in world.active_ids() {
             crate::items::starter_kit(&mut world, &content, id);
@@ -80,12 +152,59 @@ impl Sim {
                 crate::items::repair_all(w, c);
                 Ok(())
             }
+            Command::SetWorkPriority { who, profession, priority } => {
+                if !c.professions.contains_key(&profession) {
+                    return Err(format!("unknown profession {profession}"));
+                }
+                let ch = w.chars.get_mut(CharId::from_u64(who)).ok_or("no such character")?;
+                ch.work_priority.insert(profession, priority);
+                Ok(())
+            }
+            Command::AddWorkOrder { recipe, target } => {
+                if !c.recipes.contains_key(&recipe) {
+                    return Err(format!("unknown recipe {recipe}"));
+                }
+                w.work_orders.retain(|o| o.recipe != recipe);
+                w.work_orders.push(crate::professions::WorkOrder { recipe, target, done: 0 });
+                Ok(())
+            }
+            Command::CancelWorkOrder { recipe } => {
+                w.work_orders.retain(|o| o.recipe != recipe);
+                Ok(())
+            }
+            Command::EquipItem { item, who } => {
+                let (item, who) = (crate::items::ItemId::from_u64(item), CharId::from_u64(who));
+                if !w.items.contains_key(item) || !w.chars.contains_key(who) {
+                    return Err("no such item or character".into());
+                }
+                if !crate::items::can_use(w, c, who, item) {
+                    return Err(format!("{} cannot use that", w.chars[who].name));
+                }
+                if let Some(prev) = w.items[item].owner.filter(|&p| p != who) {
+                    w.chars[prev].equipment.retain(|_, i| *i != item);
+                }
+                crate::items::equip(w, c, who, item);
+                Ok(())
+            }
+            Command::StartExpedition { spec } => {
+                let e = crate::expedition::Expedition::start(w, c, spec.to_spec())?;
+                w.expedition = Some(e);
+                Ok(())
+            }
+            Command::CombatOrder { order } => {
+                let b = w.expedition.as_mut().and_then(|e| e.battle.as_mut()).ok_or("no fight in progress")?;
+                b.order(order);
+                Ok(())
+            }
         }
     }
 
     /// Advance one in-game hour.
     pub fn tick(&mut self) {
         let (w, c) = (&mut self.world, &*self.content);
+        if w.expedition.is_some() {
+            return; // the hall waits while the party is in the dungeon
+        }
         w.tick += 1;
         let hour = (w.tick % HOURS_PER_DAY) as usize;
         let scheduled = c.balance.schedule[hour];
@@ -98,6 +217,9 @@ impl Sim {
                 ch.activity = scheduled;
             }
             crate::mood::update_needs(w, c, id);
+            if w.chars[id].activity == Activity::Work {
+                crate::professions::work_hour(w, c, id);
+            }
             if w.chars[id].activity == Activity::Pray {
                 crate::faith::deed(w, c, id, crate::content::Deed::Pray, 1.0);
             }
@@ -113,6 +235,7 @@ impl Sim {
             crate::life::daily(w, c);
             crate::faith::daily(w, c);
             crate::injury::daily(w, c);
+            crate::professions::daily_medicine(w, c);
         }
     }
 
@@ -124,6 +247,34 @@ impl Sim {
 
     pub fn run_days(&mut self, days: u64) {
         self.run_hours(days * HOURS_PER_DAY);
+    }
+
+    /// Step the current expedition by one combat tick (or phase change). When it finishes,
+    /// the world clock advances by the expedition's duration and it is cleared.
+    pub fn step_expedition(&mut self) {
+        let (w, c) = (&mut self.world, &*self.content);
+        let Some(mut e) = w.expedition.take() else { return };
+        e.advance(w, c);
+        let done = e.phase == crate::expedition::Phase::Done;
+        w.expedition = Some(e);
+        if done {
+            let hours = c.balance.professions.expedition_hours;
+            w.expedition = None;
+            self.run_hours(hours);
+        }
+    }
+
+    /// Run a whole expedition headless; returns its final state.
+    pub fn run_expedition(
+        &mut self,
+        spec: crate::expedition::ExpeditionSpec,
+    ) -> Result<crate::expedition::Expedition, String> {
+        let (w, c) = (&mut self.world, &*self.content);
+        let mut e = crate::expedition::Expedition::start(w, c, spec)?;
+        e.run_to_end(w, c);
+        let hours = c.balance.professions.expedition_hours;
+        self.run_hours(hours);
+        Ok(e)
     }
 
     pub fn date_string(&self) -> String {

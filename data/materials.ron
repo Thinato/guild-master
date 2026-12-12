@@ -1,0 +1,9 @@
+// Stockpile materials and consumables. value: gold to traders. spoil_days: rots after N days.
+// effect: consumables apply this effect to the whole party when packed for an expedition.
+[
+    (id: "copper_ore", name: "Copper ore", value: 2),
+    (id: "iron_ore", name: "Iron ore", value: 4),
+    (id: "emberite_ore", name: "Emberite ore", value: 40),
+    (id: "rough_gem", name: "Rough gem", value: 25),
+    (id: "repair_kit", name: "Repair kit", value: 10),
+]

@@ -73,4 +73,11 @@
     (id: "carries_heirloom", label: "Carrying {other}'s heirloom", mood: 4.0, days: 0.0),
     (id: "wearing_friends_work", label: "Wearing gear {other} made", mood: 2.0, days: 0.0),
     (id: "broken_gear", label: "My gear is falling apart", mood: -3.0, days: 0.0),
+    // Work
+    (id: "enjoying_work", label: "Doing work I enjoy", mood: 3.0, days: 0.3),
+    (id: "loving_work", label: "Doing work I love", mood: 6.0, days: 0.3),
+    (id: "hating_work", label: "Stuck doing work I hate", mood: -5.0, days: 0.3),
+    (id: "crafted_masterpiece", label: "Made something exceptional", mood: 6.0, days: 4.0),
+    (id: "botched_work", label: "Botched the job", mood: -3.0, days: 1.0, stack_limit: 3, stack_mult: 0.5),
+    (id: "mastery", label: "Mastered a new technique", mood: 8.0, days: 5.0),
 ]

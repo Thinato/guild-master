@@ -96,6 +96,11 @@ pub struct Character {
     pub equipment: BTreeMap<crate::content::Slot, crate::items::ItemId>,
     pub loot_count: u32,
     pub joined_day: i64,
+    pub professions: BTreeMap<String, crate::professions::ProfSkill>,
+    /// Work grid: profession -> priority (1 = highest, 0/absent = never).
+    pub work_priority: BTreeMap<String, u8>,
+    /// Fame as a crafter.
+    pub renown: u32,
 }
 
 impl Character {

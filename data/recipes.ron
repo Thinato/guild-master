@@ -1,0 +1,16 @@
+// Recipes. output: Item(id) for gear (quality from margin) or Material(id, count).
+// hours: work hours per attempt at the base work speed.
+[
+    (id: "craft_repair_kit", name: "Repair kit", profession: "blacksmithing", level: 5, hours: 2.0,
+        inputs: [("copper_ore", 2)], output: Material("repair_kit", 1)),
+    (id: "craft_iron_blade", name: "Iron Blade", profession: "blacksmithing", level: 20, hours: 4.0,
+        inputs: [("iron_ore", 4), ("copper_ore", 1)], output: Item("iron_blade")),
+    (id: "craft_iron_cuirass", name: "Iron Cuirass", profession: "blacksmithing", level: 25, hours: 5.0,
+        inputs: [("iron_ore", 6)], output: Item("iron_cuirass")),
+    (id: "craft_emberite_charm", name: "Emberite Charm", profession: "blacksmithing", level: 45, hours: 4.0,
+        inputs: [("emberite_ore", 2), ("copper_ore", 1)], output: Item("emberite_charm")),
+    (id: "craft_emberite_helm", name: "Emberite Helm", profession: "blacksmithing", level: 50, hours: 6.0,
+        inputs: [("emberite_ore", 3), ("iron_ore", 2)], output: Item("emberite_helm")),
+    (id: "craft_emberite_plate", name: "Emberite Plate", profession: "blacksmithing", level: 55, hours: 8.0,
+        inputs: [("emberite_ore", 4), ("iron_ore", 4)], output: Item("emberite_plate")),
+]

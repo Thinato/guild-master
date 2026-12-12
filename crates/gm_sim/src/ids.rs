@@ -62,6 +62,12 @@ ids!(THOUGHTS, thought {
     CARRIES_HEIRLOOM = "carries_heirloom",
     WEARING_FRIENDS_WORK = "wearing_friends_work",
     BROKEN_GEAR = "broken_gear",
+    ENJOYING_WORK = "enjoying_work",
+    LOVING_WORK = "loving_work",
+    HATING_WORK = "hating_work",
+    CRAFTED_MASTERPIECE = "crafted_masterpiece",
+    BOTCHED_WORK = "botched_work",
+    MASTERY = "mastery",
 });
 
 ids!(EFFECTS, effect {

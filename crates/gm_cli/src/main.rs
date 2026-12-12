@@ -5,6 +5,7 @@ use std::sync::Arc;
 use gm_sim::ContentDb;
 
 mod combat;
+mod crafting;
 mod faith;
 mod loot;
 mod people;
@@ -52,6 +53,7 @@ demos:
   faith     M3: a year of favor, blessings, wrath and Divine Tides (patch notes)
   combat    M4: text combat log — dungeon boss (5) and raid boss (10), then the aftermath
   loot      M5: the four loot policies, their drama, and an heirloom
+  craft     M6: a dungeon run with a miner, then forging gear from the haul
   help      this text
 ";
 
@@ -71,6 +73,7 @@ fn main() {
         "faith" => faith::faith_demo(&args),
         "combat" => combat::combat_demo(&args),
         "loot" => loot::loot_demo(&args),
+        "craft" => crafting::crafting_demo(&args),
         _ => print!("{HELP}"),
     }
 }

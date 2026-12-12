@@ -1,0 +1,7 @@
+// Gathering nodes. level: the node's difficulty. yield: (min, max) of `material`.
+// rare: (material, chance) for a bonus find, improved by RareFind and margin.
+[
+    (id: "copper_vein", name: "Copper vein", profession: "mining", level: 10, material: "copper_ore", yield: (2, 4)),
+    (id: "iron_vein", name: "Iron vein", profession: "mining", level: 30, material: "iron_ore", yield: (2, 4), rare: Some(("rough_gem", 0.05))),
+    (id: "emberite_vein", name: "Emberite vein", profession: "mining", level: 60, material: "emberite_ore", yield: (2, 3), rare: Some(("rough_gem", 0.15))),
+]

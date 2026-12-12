@@ -1,4 +1,5 @@
 // Expedition destinations. encounters run in order; the last is usually the boss.
+// nodes: gatherable resources reachable after the given encounter (destroyed nodes reset weekly).
 [
     (
         id: "ember_mines", name: "Ember Mines", kind: Dungeon, level: 14, party: (3, 5),
@@ -8,6 +9,8 @@
             (name: "Collapsed gallery", enemies: ["tunnel_ghoul", "tunnel_ghoul", "cinder_imp"]),
             (name: "The Great Forge", enemies: ["forgemaster_ulgrin"]),
         ],
+        // Resource table: (node, after which encounter it can be reached).
+        nodes: [("copper_vein", 0), ("iron_vein", 0), ("iron_vein", 1), ("emberite_vein", 1), ("copper_vein", 2)],
     ),
     (
         id: "furnace_lair", name: "The Furnace Lair", kind: Raid, level: 20, party: (8, 10),
