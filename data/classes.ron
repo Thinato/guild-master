@@ -3,7 +3,7 @@
 [
     (id: "warrior", name: "Warrior", weight: 1.2, armor: Plate,
         default_gambits: [(when: EnemyCasting, use: "pummel"), (when: Always, use: "strike")],
-        base_hp: 140.0, hp_per_level: 14.0, base_power: 10.0, power_per_level: 1.6, base_mana: 0.0,
+        base_hp: 140.0, hp_per_level: 14.0, base_power: 10.0, power_per_level: 1.6, base_mana: 0.0, mana_per_level: 0.0,
         specs: [
             (id: "bulwark", name: "Bulwark", role: Tank, tags: ["frontline", "protective", "physical"],
                 gambits: [(when: TargetNotOnTank, use: "warrior_taunt"), (when: SelfHpBelow(0.35), use: "shield_wall"), (when: EnemyCasting, use: "pummel"), (when: Always, use: "shield_slam"), (when: Always, use: "strike")]),
@@ -12,7 +12,7 @@
         ]),
     (id: "mage", name: "Mage", weight: 1.0, armor: Cloth,
         default_gambits: [(when: EnemyCasting, use: "counterspell"), (when: Always, use: "arcane_missile")],
-        base_hp: 90.0, hp_per_level: 8.0, base_power: 13.0, power_per_level: 2.0, base_mana: 120.0,
+        base_hp: 90.0, hp_per_level: 8.0, base_power: 13.0, power_per_level: 2.0, base_mana: 120.0, mana_per_level: 6.0,
         specs: [
             (id: "pyromancer", name: "Pyromancer", role: Damage, tags: ["ranged", "aggressive", "fire"],
                 gambits: [(when: EnemyCasting, use: "counterspell"), (when: Always, use: "pyroblast"), (when: Always, use: "firebolt")]),
@@ -21,7 +21,7 @@
         ]),
     (id: "priest", name: "Priest", weight: 1.1, armor: Cloth,
         default_gambits: [(when: AllyHpBelow(0.6), use: "mend"), (when: Always, use: "smite")],
-        base_hp: 95.0, hp_per_level: 8.5, base_power: 11.0, power_per_level: 1.8, base_mana: 140.0,
+        base_hp: 95.0, hp_per_level: 8.5, base_power: 11.0, power_per_level: 1.8, base_mana: 140.0, mana_per_level: 6.0,
         specs: [
             (id: "light", name: "Light", role: Healer, tags: ["ranged", "healer", "holy", "protective"],
                 gambits: [(when: PartyHpBelow(0.45), use: "divine_hymn"), (when: PartyHpBelow(0.75), use: "prayer_of_healing"), (when: AllyHpBelow(0.45), use: "flash_heal"), (when: AllyHpBelow(0.85), use: "mend"), (when: Always, use: "smite")]),
@@ -30,7 +30,7 @@
         ]),
     (id: "rogue", name: "Rogue", weight: 1.0, armor: Leather,
         default_gambits: [(when: EnemyCasting, use: "kick"), (when: Always, use: "stab")],
-        base_hp: 105.0, hp_per_level: 10.0, base_power: 12.5, power_per_level: 1.9, base_mana: 0.0,
+        base_hp: 105.0, hp_per_level: 10.0, base_power: 12.5, power_per_level: 1.9, base_mana: 0.0, mana_per_level: 0.0,
         specs: [
             (id: "duelist", name: "Duelist", role: Damage, tags: ["frontline", "aggressive", "physical"],
                 gambits: [(when: EnemyCasting, use: "kick"), (when: Always, use: "eviscerate"), (when: Always, use: "stab")]),
@@ -39,7 +39,7 @@
         ]),
     (id: "hunter", name: "Hunter", weight: 1.0, armor: Mail,
         default_gambits: [(when: EnemyCasting, use: "counter_shot"), (when: Always, use: "shot")],
-        base_hp: 105.0, hp_per_level: 10.0, base_power: 12.0, power_per_level: 1.9, base_mana: 0.0,
+        base_hp: 105.0, hp_per_level: 10.0, base_power: 12.0, power_per_level: 1.9, base_mana: 0.0, mana_per_level: 0.0,
         specs: [
             (id: "marksman", name: "Marksman", role: Damage, tags: ["ranged", "physical", "patient"],
                 gambits: [(when: EnemyCasting, use: "counter_shot"), (when: Always, use: "aimed_shot"), (when: Always, use: "shot")]),
@@ -48,7 +48,7 @@
         ]),
     (id: "shapeshifter", name: "Shapeshifter", weight: 0.9, armor: Leather,
         default_gambits: [(when: EnemyCasting, use: "skull_bash"), (when: Always, use: "wrath")],
-        base_hp: 115.0, hp_per_level: 11.0, base_power: 11.0, power_per_level: 1.7, base_mana: 110.0,
+        base_hp: 115.0, hp_per_level: 11.0, base_power: 11.0, power_per_level: 1.7, base_mana: 110.0, mana_per_level: 6.0,
         specs: [
             (id: "bearform", name: "Bearform", role: Tank, tags: ["frontline", "protective", "nature"],
                 gambits: [(when: TargetNotOnTank, use: "growl"), (when: SelfHpBelow(0.35), use: "barkskin"), (when: EnemyCasting, use: "skull_bash"), (when: Always, use: "maul")]),
@@ -59,7 +59,7 @@
         ]),
     (id: "pact_caster", name: "Pact caster", weight: 0.8, armor: Cloth,
         default_gambits: [(when: Always, use: "shadow_bolt")],
-        base_hp: 95.0, hp_per_level: 8.5, base_power: 12.5, power_per_level: 1.9, base_mana: 120.0,
+        base_hp: 95.0, hp_per_level: 8.5, base_power: 12.5, power_per_level: 1.9, base_mana: 120.0, mana_per_level: 6.0,
         specs: [
             (id: "hexer", name: "Hexer", role: Damage, tags: ["ranged", "shadow", "aggressive"],
                 gambits: [(when: Always, use: "hex"), (when: Always, use: "shadow_bolt")]),

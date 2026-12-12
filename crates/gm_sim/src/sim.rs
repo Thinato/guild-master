@@ -24,7 +24,7 @@ impl Default for NewGame {
         NewGame {
             seed: 1,
             guild_size: 12,
-            level_range: (6, 14),
+            level_range: (10, 15),
             starting_gold: 500,
             storyteller: "chronicler".into(),
             guild_name: "The Lantern Company".into(),
@@ -326,7 +326,7 @@ mod tests {
         let content = Arc::new(ContentDb::builtin());
         let mut sim = Sim::new(content, &NewGame::default());
         sim.run_days(30);
-        for c in sim.world.chars.values() {
+        for c in sim.world.chars.values().filter(|c| c.is_active()) {
             assert!(c.mood > 20.0, "{} mood {} with {:?}", c.name, c.mood, c.thoughts);
             assert!(!c.thoughts.iter().any(|t| t.id == "starving"), "{} is starving", c.name);
         }

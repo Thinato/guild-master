@@ -255,8 +255,8 @@ fn char_unit(world: &World, content: &ContentDb, id: CharId, idx: usize, bal: &C
         undead: false,
         hp: max_hp,
         max_hp,
-        mana: class.base_mana,
-        max_mana: class.base_mana,
+        mana: class.base_mana + class.mana_per_level * lvl,
+        max_mana: class.base_mana + class.mana_per_level * lvl,
         shield: 0.0,
         power,
         armor,
@@ -278,7 +278,9 @@ fn char_unit(world: &World, content: &ContentDb, id: CharId, idx: usize, bal: &C
         flee: stat(Stat::FleeChance).max(0.0),
         crit: bal.crit_base + stat(Stat::CritChance),
         haste: stat(Stat::Haste),
-        mana_regen: bal.mana_regen_per_sec * (1.0 + stat(Stat::ManaRegen)),
+        mana_regen: (class.base_mana + class.mana_per_level * lvl)
+            * bal.mana_regen_frac
+            * (1.0 + stat(Stat::ManaRegen)),
         vendetta: c.vendetta.as_ref().map(|v| v.enemy.clone()),
         pulls_early: c.traits.iter().any(|t| content.trait_has_flag(t, crate::content::TraitFlag::PullsEarly)),
         swing: 0.0,

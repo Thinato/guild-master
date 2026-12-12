@@ -400,7 +400,7 @@ pub struct CombatBalance {
     pub tank_hp_bonus: f32,
     pub crit_base: f32,
     pub crit_mult: f32,
-    pub mana_regen_per_sec: f32,
+    pub mana_regen_frac: f32,
     pub base_mistake: f32,
     pub mood_mistake_weight: f32,
     pub cohesion_weight: f32,
@@ -813,6 +813,7 @@ pub struct ClassDef {
     pub base_power: f32,
     pub power_per_level: f32,
     pub base_mana: f32,
+    pub mana_per_level: f32,
     pub specs: Vec<SpecDef>,
 }
 

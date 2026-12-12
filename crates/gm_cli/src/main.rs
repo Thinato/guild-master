@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use gm_sim::ContentDb;
 
+mod balance;
 mod combat;
 mod crafting;
 mod faith;
@@ -58,6 +59,7 @@ demos:
   loot      M5: the four loot policies, their drama, and an heirloom
   craft     M6: a dungeon run with a miner, then forging gear from the haul
   story     M7: half a year under a storyteller (chronicler | hearth_keeper | trickster)
+  balance   tuning: win rates vs each boss by level and gear
   help      this text
 ";
 
@@ -79,6 +81,7 @@ fn main() {
         "loot" => loot::loot_demo(&args),
         "craft" => crafting::crafting_demo(&args),
         "story" => story::story_demo(&args),
+        "balance" => balance::balance_demo(&args),
         _ => print!("{HELP}"),
     }
 }
