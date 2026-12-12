@@ -89,6 +89,97 @@ pub struct Balance {
     pub combat: CombatBalance,
     pub loot: LootBalance,
     pub professions: ProfessionBalance,
+    pub story: StoryBalance,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct StoryBalance {
+    pub understaffed_applicant_mult: f32,
+    pub guild_target_size: usize,
+    pub max_guild_size: usize,
+    pub applicant_relative_chance: f32,
+    pub recent_loss_days: i64,
+    pub caravan_sell_fraction: f32,
+    pub caravan_buys: Vec<(String, u32, i64)>,
+    pub festival_mood: f32,
+    pub plague_victims: (u32, u32),
+    pub fire_stock_loss: f32,
+    pub theft_gold_fraction: f32,
+    pub shortage_loss: f32,
+    pub poach_base_chance: f32,
+    pub prophet_convert_chance: f32,
+    pub incursion_enemies: Vec<String>,
+    pub world_boss_level: u32,
+    pub rival_boss_margin: f32,
+    pub rival_attempt_chance: f32,
+    pub sulk_hours: u64,
+    pub break_cooldown_days: i64,
+    pub extreme_defect_chance: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub enum EventCategory {
+    World,
+    Divine,
+    Social,
+    Economic,
+    Home,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum EventKind {
+    Applicant,
+    Proposal,
+    Feud,
+    Poach,
+    Festival,
+    Plague,
+    WorldBoss,
+    Prophet,
+    Miracle,
+    Caravan,
+    Shortage,
+    PriceCrash,
+    Fire,
+    Theft,
+    Incursion,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EventDef {
+    pub id: String,
+    pub name: String,
+    pub category: EventCategory,
+    pub kind: EventKind,
+    pub cost: f32,
+    pub weight: f32,
+    pub cooldown_days: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct StorytellerDef {
+    pub id: String,
+    pub name: String,
+    pub desc: String,
+    pub gap_days: (i64, i64),
+    pub threat_base: f32,
+    pub threat_per_day: f32,
+    pub wealth_weight: f32,
+    pub randomness: f32,
+    pub loss_relief: f32,
+    pub major_cost: f32,
+    pub calm_days: i64,
+    pub weights: BTreeMap<EventCategory, f32>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RivalDef {
+    pub id: String,
+    pub name: String,
+    pub patron: String,
+    pub members: u32,
+    pub strength: f32,
+    pub growth: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -635,9 +726,6 @@ pub struct LifeBalance {
     pub accident_death_chance_per_day: f32,
     pub trait_inherit_chance: f32,
     pub class_inherit_chance: f32,
-    pub guild_target_size: usize,
-    pub applicant_chance_per_day: f32,
-    pub applicant_relative_chance: f32,
     pub starting_sibling_pairs: usize,
     pub funeral_grief_mult: f32,
 }
@@ -806,6 +894,9 @@ pub struct ContentDb {
     pub materials: BTreeMap<String, MaterialDef>,
     pub nodes: BTreeMap<String, NodeDef>,
     pub recipes: BTreeMap<String, RecipeDef>,
+    pub storytellers: BTreeMap<String, StorytellerDef>,
+    pub events: BTreeMap<String, EventDef>,
+    pub rivals: BTreeMap<String, RivalDef>,
     pub names: NameLists,
 }
 
@@ -838,6 +929,9 @@ content_files!(
     "materials.ron",
     "nodes.ron",
     "recipes.ron",
+    "storytellers.ron",
+    "events.ron",
+    "rivals.ron",
     "names.ron"
 );
 
@@ -863,7 +957,10 @@ has_id!(
     ProfessionDef,
     MaterialDef,
     NodeDef,
-    RecipeDef
+    RecipeDef,
+    StorytellerDef,
+    EventDef,
+    RivalDef
 );
 
 fn parse<T: for<'de> Deserialize<'de>>(file: &str, src: &str) -> Result<T, String> {
@@ -919,6 +1016,9 @@ impl ContentDb {
             materials: index("materials.ron", parse("materials.ron", &read("materials.ron")?)?)?,
             nodes: index("nodes.ron", parse("nodes.ron", &read("nodes.ron")?)?)?,
             recipes: index("recipes.ron", parse("recipes.ron", &read("recipes.ron")?)?)?,
+            storytellers: index("storytellers.ron", parse("storytellers.ron", &read("storytellers.ron")?)?)?,
+            events: index("events.ron", parse("events.ron", &read("events.ron")?)?)?,
+            rivals: index("rivals.ron", parse("rivals.ron", &read("rivals.ron")?)?)?,
             names: parse("names.ron", &read("names.ron")?)?,
         };
         db.validate()?;
@@ -1056,6 +1156,24 @@ impl ContentDb {
             if !self.professions.contains_key(p) {
                 errs.push(format!("balance.professions.starting_specialists: unknown profession '{p}'"));
             }
+        }
+        for r in self.rivals.values() {
+            if !self.gods.contains_key(&r.patron) {
+                errs.push(format!("rival '{}' has unknown patron '{}'", r.id, r.patron));
+            }
+        }
+        for e in &self.balance.story.incursion_enemies {
+            if !self.enemies.contains_key(e) {
+                errs.push(format!("balance.story.incursion_enemies: unknown enemy '{e}'"));
+            }
+        }
+        for (m, _, _) in &self.balance.story.caravan_buys {
+            if !self.materials.contains_key(m) {
+                errs.push(format!("balance.story.caravan_buys: unknown material '{m}'"));
+            }
+        }
+        if self.storytellers.is_empty() {
+            errs.push("storytellers.ron is empty".into());
         }
         for d in self.dungeons.values() {
             for (n, after) in &d.nodes {

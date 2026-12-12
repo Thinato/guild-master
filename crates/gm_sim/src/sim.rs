@@ -15,11 +15,20 @@ pub struct NewGame {
     pub guild_size: usize,
     pub level_range: (u32, u32),
     pub starting_gold: i64,
+    pub storyteller: String,
+    pub guild_name: String,
 }
 
 impl Default for NewGame {
     fn default() -> Self {
-        NewGame { seed: 1, guild_size: 12, level_range: (6, 14), starting_gold: 500 }
+        NewGame {
+            seed: 1,
+            guild_size: 12,
+            level_range: (6, 14),
+            starting_gold: 500,
+            storyteller: "chronicler".into(),
+            guild_name: "The Lantern Company".into(),
+        }
     }
 }
 
@@ -104,6 +113,10 @@ impl Sim {
     pub fn new(content: Arc<ContentDb>, opts: &NewGame) -> Sim {
         let mut world = World::new(opts.seed);
         world.gold = opts.starting_gold;
+        world.guild_name = opts.guild_name.clone();
+        crate::storyteller::init(&mut world, &content, &opts.storyteller).unwrap_or_else(|_| {
+            crate::storyteller::init(&mut world, &content, "chronicler").expect("default storyteller")
+        });
         let spawn = Spawn { level_range: opts.level_range, ..Spawn::adult(1) };
         let pairs = content.balance.life.starting_sibling_pairs.min(opts.guild_size / 2);
         for _ in 0..opts.guild_size - pairs {
@@ -228,6 +241,7 @@ impl Sim {
             }
             crate::mood::refresh(w, c, id);
         }
+        crate::storyteller::mental_breaks(w, c);
         if scheduled == Activity::Socialize {
             crate::social::socialize_hour(w, c);
         }
@@ -236,6 +250,7 @@ impl Sim {
             crate::faith::daily(w, c);
             crate::injury::daily(w, c);
             crate::professions::daily_medicine(w, c);
+            crate::storyteller::daily(w, c);
         }
     }
 

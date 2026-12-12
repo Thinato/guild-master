@@ -10,16 +10,18 @@ mod faith;
 mod loot;
 mod people;
 mod soak;
+mod story;
 
 pub struct Args {
     pub seed: u64,
     pub days: u64,
     pub data: Option<String>,
     pub verbose: bool,
+    pub storyteller: Option<String>,
 }
 
 fn parse_args(rest: &[String]) -> Result<Args, String> {
-    let mut a = Args { seed: 7, days: 0, data: None, verbose: false };
+    let mut a = Args { seed: 7, days: 0, data: None, verbose: false, storyteller: None };
     let mut it = rest.iter();
     while let Some(flag) = it.next() {
         let mut val = || it.next().cloned().ok_or(format!("{flag} needs a value"));
@@ -27,6 +29,7 @@ fn parse_args(rest: &[String]) -> Result<Args, String> {
             "--seed" => a.seed = val()?.parse().map_err(|e| format!("--seed: {e}"))?,
             "--days" => a.days = val()?.parse().map_err(|e| format!("--days: {e}"))?,
             "--data" => a.data = Some(val()?),
+            "--storyteller" => a.storyteller = Some(val()?),
             "-v" | "--verbose" => a.verbose = true,
             other => return Err(format!("unknown flag {other}")),
         }
@@ -45,7 +48,7 @@ pub fn content(args: &Args) -> Arc<ContentDb> {
 }
 
 const HELP: &str = "\
-gm_cli <demo> [--seed N] [--days N] [--data DIR] [-v]
+gm_cli <demo> [--seed N] [--days N] [--data DIR] [--storyteller ID] [-v]
 
 demos:
   mood      M1: simulate 30 days of guild life and print mood logs
@@ -54,6 +57,7 @@ demos:
   combat    M4: text combat log — dungeon boss (5) and raid boss (10), then the aftermath
   loot      M5: the four loot policies, their drama, and an heirloom
   craft     M6: a dungeon run with a miner, then forging gear from the haul
+  story     M7: half a year under a storyteller (chronicler | hearth_keeper | trickster)
   help      this text
 ";
 
@@ -74,6 +78,7 @@ fn main() {
         "combat" => combat::combat_demo(&args),
         "loot" => loot::loot_demo(&args),
         "craft" => crafting::crafting_demo(&args),
+        "story" => story::story_demo(&args),
         _ => print!("{HELP}"),
     }
 }

@@ -1,0 +1,24 @@
+// Storyteller events. kind selects the code that runs it; cost is paid from the threat budget
+// (good news costs little). cooldown_days stops repeats.
+[
+    // Social
+    (id: "applicant", name: "An applicant arrives", category: Social, kind: Applicant, cost: 0.5, weight: 0.35, cooldown_days: 3),
+    (id: "proposal", name: "A proposal", category: Social, kind: Proposal, cost: 0.5, weight: 0.6, cooldown_days: 10),
+    (id: "feud", name: "A feud boils over", category: Social, kind: Feud, cost: 2.0, weight: 0.8, cooldown_days: 8),
+    (id: "poach", name: "A rival tries to poach", category: Social, kind: Poach, cost: 4.0, weight: 0.6, cooldown_days: 15),
+    // World
+    (id: "festival", name: "A festival opens", category: World, kind: Festival, cost: 0.2, weight: 0.8, cooldown_days: 20),
+    (id: "plague", name: "Plague", category: World, kind: Plague, cost: 5.0, weight: 0.4, cooldown_days: 30),
+    (id: "world_boss", name: "A world boss wakes", category: World, kind: WorldBoss, cost: 3.0, weight: 0.4, cooldown_days: 25),
+    // Divine
+    (id: "prophet", name: "A wandering prophet", category: Divine, kind: Prophet, cost: 2.5, weight: 0.7, cooldown_days: 12),
+    (id: "miracle", name: "A miracle", category: Divine, kind: Miracle, cost: 0.2, weight: 0.4, cooldown_days: 15),
+    // Economic
+    (id: "caravan", name: "A trader caravan", category: Economic, kind: Caravan, cost: 0.3, weight: 1.2, cooldown_days: 6),
+    (id: "shortage", name: "A shortage", category: Economic, kind: Shortage, cost: 2.0, weight: 0.5, cooldown_days: 15),
+    (id: "price_crash", name: "Prices crash", category: Economic, kind: PriceCrash, cost: 1.5, weight: 0.4, cooldown_days: 20),
+    // Home
+    (id: "fire", name: "Fire in the hall", category: Home, kind: Fire, cost: 4.0, weight: 0.5, cooldown_days: 20),
+    (id: "theft", name: "Theft", category: Home, kind: Theft, cost: 3.0, weight: 0.6, cooldown_days: 15),
+    (id: "incursion", name: "Monster incursion", category: Home, kind: Incursion, cost: 6.0, weight: 0.5, cooldown_days: 20),
+]

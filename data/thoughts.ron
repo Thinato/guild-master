@@ -80,4 +80,15 @@
     (id: "crafted_masterpiece", label: "Made something exceptional", mood: 6.0, days: 4.0),
     (id: "botched_work", label: "Botched the job", mood: -3.0, days: 1.0, stack_limit: 3, stack_mult: 0.5),
     (id: "mastery", label: "Mastered a new technique", mood: 8.0, days: 5.0),
+    // Storyteller events
+    (id: "festival", label: "Enjoyed the festival", mood: 6.0, days: 3.0),
+    (id: "hall_fire", label: "The hall caught fire", mood: -4.0, days: 3.0),
+    (id: "robbed", label: "Someone robbed the vault", mood: -3.0, days: 3.0),
+    (id: "left_for_rival", label: "{other} left us for a rival guild", mood: -4.0, days: 6.0),
+    (id: "left_guild", label: "{other} quit the guild", mood: -3.0, days: 5.0),
+    (id: "realm_first", label: "Realm first!", mood: 10.0, days: 6.0),
+    (id: "rival_first", label: "A rival beat us to the kill", mood: -4.0, days: 3.0),
+    (id: "witnessed_tantrum", label: "{other} threw a tantrum", mood: -2.0, days: 2.0),
+    (id: "had_breakdown", label: "Had a breakdown", mood: 4.0, days: 2.0),
+    (id: "defended_hall", label: "Defended the hall", mood: 5.0, days: 4.0),
 ]

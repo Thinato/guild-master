@@ -62,6 +62,11 @@ pub struct World {
     /// Raid id -> day the lockout resets.
     pub lockouts: std::collections::BTreeMap<String, i64>,
     pub expedition: Option<crate::expedition::Expedition>,
+    pub guild_name: String,
+    pub story: crate::storyteller::StoryState,
+    pub rivals: Vec<crate::storyteller::Rival>,
+    /// Boss id -> (guild name, day) of the realm-first kill.
+    pub realm_firsts: std::collections::BTreeMap<String, (String, i64)>,
     pub log: Vec<LogEntry>,
     pub next_log_seq: u64,
     /// Headless convenience: auto-assign preferred specs at the unlock level.
@@ -91,6 +96,10 @@ impl World {
             destroyed_nodes: Default::default(),
             lockouts: Default::default(),
             expedition: None,
+            guild_name: "The Guild".into(),
+            story: Default::default(),
+            rivals: Vec::new(),
+            realm_firsts: Default::default(),
             log: Vec::new(),
             next_log_seq: 0,
             auto_spec: false,

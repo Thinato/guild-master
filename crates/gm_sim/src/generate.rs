@@ -104,6 +104,8 @@ pub fn spawn_random(world: &mut World, content: &ContentDb, spawn: &Spawn) -> Ch
         professions: BTreeMap::new(),
         work_priority: BTreeMap::new(),
         renown: 0,
+        sulk_until: 0,
+        last_break_day: -1000,
     };
     let mut c = c;
     crate::professions::random_skills(world, content, &mut c);

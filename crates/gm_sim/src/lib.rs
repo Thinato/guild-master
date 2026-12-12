@@ -25,6 +25,7 @@ pub mod sim;
 pub mod social;
 pub mod specs;
 pub mod stats;
+pub mod storyteller;
 pub mod world;
 
 pub use character::{CharId, Character};

@@ -1,0 +1,7 @@
+// NPC guilds racing for realm-first kills. Their members worship their patron (Divine Tides).
+// strength grows per day; each day they attempt bosses they are strong enough to try.
+[
+    (id: "iron_oath", name: "The Iron Oath", patron: "grothak", members: 28, strength: 14.0, growth: 0.03),
+    (id: "gilded_lantern", name: "The Gilded Lantern", patron: "kesh", members: 22, strength: 12.0, growth: 0.035),
+    (id: "verdant_circle", name: "The Verdant Circle", patron: "ylwen", members: 18, strength: 11.0, growth: 0.04),
+]

@@ -112,10 +112,6 @@
         accident_death_chance_per_day: 0.00015,
         trait_inherit_chance: 0.35,
         class_inherit_chance: 0.5,
-        // Placeholder recruitment until the storyteller (M7) sends applicants.
-        guild_target_size: 12,
-        applicant_chance_per_day: 0.02,
-        applicant_relative_chance: 0.3,
         starting_sibling_pairs: 2,
         funeral_grief_mult: 0.5,
     ),
@@ -265,5 +261,31 @@
         trained_professions: (1, 3),
         trained_level: (5, 45),
         passion_chances: { Averse: 0.1, Interested: 0.35, Burning: 0.15 },
+    ),
+    story: (
+        // Applicant events become this much more likely while the guild is below its target size.
+        understaffed_applicant_mult: 6.0,
+        guild_target_size: 12,
+        // No more applicants once the guild is this big (the hall is full).
+        max_guild_size: 24,
+        applicant_relative_chance: 0.3,
+        recent_loss_days: 30,
+        caravan_sell_fraction: 0.5,
+        caravan_buys: [("copper_ore", 10, 3), ("iron_ore", 8, 6)],
+        festival_mood: 6.0,
+        plague_victims: (1, 3),
+        fire_stock_loss: 0.3,
+        theft_gold_fraction: 0.15,
+        shortage_loss: 0.5,
+        poach_base_chance: 0.35,
+        prophet_convert_chance: 0.3,
+        incursion_enemies: ["tunnel_ghoul", "tunnel_ghoul", "cinder_imp"],
+        world_boss_level: 24,
+        rival_boss_margin: 2.0,
+        rival_attempt_chance: 0.2,
+        // Mental breaks: hours a minor break (sulking) lasts, and days between breaks.
+        sulk_hours: 30,
+        break_cooldown_days: 6,
+        extreme_defect_chance: 0.5,
     ),
 )

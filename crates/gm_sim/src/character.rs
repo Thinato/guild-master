@@ -101,6 +101,8 @@ pub struct Character {
     pub work_priority: BTreeMap<String, u8>,
     /// Fame as a crafter.
     pub renown: u32,
+    pub sulk_until: u64,
+    pub last_break_day: i64,
 }
 
 impl Character {

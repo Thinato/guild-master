@@ -1,7 +1,7 @@
 # Progress
 
 ## Current milestone
-M7 — Storyteller (next)
+M8 — Godot bridge (next)
 
 ## Done
 - M0: Cargo workspace (`gm_sim`, `gm_cli`, `gm_godot`), CI (fmt, clippy -D warnings, tests,
@@ -59,12 +59,26 @@ M7 — Storyteller (next)
   SetWorkPriority, AddWorkOrder, CancelWorkOrder, EquipItem, StartExpedition, CombatOrder.
   Demo: `gm_cli craft`.
 
+- M7: `storytellers.ron` (Chronicler, Hearth-Keeper, Trickster), `events.ron` (15 events
+  across World/Divine/Social/Economic/Home), `rivals.ron` (3 NPC guilds). `storyteller.rs`:
+  threat budget (base + per day + wealth - recent losses, randomness), calm after major
+  events, cooldowns, understaffed applicant boost + max guild size; events: applicant
+  (incl. relatives), proposal, feud (-> duel), poach, festival, plague (fever), world boss,
+  prophet (conversion), miracle, caravan (sell vault/gems, buy ore), shortage, price crash,
+  fire, theft, monster incursion (real battle at home). Rivals grow, claim realm firsts,
+  feed `npc_worship` (tides). Player boss kills -> realm first. Mental breaks hourly:
+  minor = sulk (Activity::Sulking, can't join expeditions), major = duel or loot tantrum,
+  extreme = quit or defect (QuitChance/loyal). `NewGame` has `storyteller`, `guild_name`.
+  Placeholder `life::applicants` removed. Demo: `gm_cli story [--storyteller ID]`.
+
 ## Next
-- M7 — Storyteller: 3 storytellers (data), event system (world/divine/social/economic/home
-  events), rival guilds (realm-first race, worship into tides via `world.npc_worship`),
-  mental breaks wired to events (sulk -> `Activity::Sulking`, tantrum, duel, quit/defect).
-  Replace placeholder `life::applicants` with storyteller applicants.
-- Raid boss (Ashmaw 52k hp) still too strong for level 16-20; tune in M7/M9 with Emberite.
+- M8 — Godot bridge: gdext extension (`gm_godot`), JSON command + snapshot protocol
+  (snapshot module in gm_sim: plain serializable structs with u64 ids), 3D guild hall with
+  characters walking between rooms by activity, basic UI panels (roster, character detail,
+  log/letters, speed controls). Verify with headless Godot run + screenshot.
+- M9 — Expeditions in 3D: dungeon view (step `world.expedition` via `Sim::step_expedition`),
+  pause + orders, roster/plan screens, gathering nodes. Raid boss Ashmaw (52k hp) needs
+  tuning so a geared ~level 20 raid can win.
 
 ## Gotchas
 - rustfmt max_width 120 (rustfmt.toml); python/sed replacements must match formatted code.

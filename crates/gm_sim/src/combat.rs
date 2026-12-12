@@ -1260,6 +1260,7 @@ pub fn resolve(world: &mut World, content: &ContentDb, battle: &Battle, place: &
             }
         }
         if let Some(boss) = &rep.boss_killed {
+            crate::storyteller::on_boss_kill(world, content, boss, &alive);
             for &c in &alive {
                 if world.chars[c].vendetta.as_ref().is_some_and(|v| &v.enemy == boss) {
                     let v = world.chars[c].vendetta.take().unwrap();
@@ -1312,8 +1313,7 @@ mod tests {
 
     fn guild(seed: u64, level: u32) -> Sim {
         let content = Arc::new(ContentDb::builtin());
-        let mut sim =
-            Sim::new(content, &NewGame { seed, guild_size: 12, level_range: (level, level), starting_gold: 500 });
+        let mut sim = Sim::new(content, &NewGame { seed, level_range: (level, level), ..Default::default() });
         sim.world.auto_spec = true;
         for id in sim.world.active_ids() {
             if let Some(p) = sim.world.chars[id].preferred_spec.clone() {

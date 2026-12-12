@@ -13,3 +13,29 @@ Choices the design doc leaves open, defaulted so work can continue. Revisit any 
 - **Content is embedded** into `gm_sim` with `include_str!` from `data/*.ron` as the default
   content set, and can also be loaded from a folder (mods later). The numbers still live
   only in the data files.
+
+## Design defaults (open questions in the design doc)
+- **Time scale:** 1 tick = 1 hour; 21-day seasons, 84-day years; raid week = 7 days; a
+  season (and a Divine Tide) is three raid weeks. Children come of age at 16 (~3.7 real
+  in-game years of play per decade of age), so generations happen in long playthroughs.
+- **Guild master is not a character** (no succession mechanic yet).
+- **Resurrection:** never. The only escape is Morrow's Reprieve (CheatDeath effect) which
+  must be active before the killing blow.
+- **Combat control:** pause-and-order only (focus, pull back, use cooldowns) plus a pre-fight
+  plan (interrupter, cooldown timing). No direct unit control.
+- **Classes:** warrior, mage, priest, rogue, hunter, shapeshifter, pact caster; 2-3 specs
+  each; abilities and gambits per spec in data. No talent trees yet.
+- **Respec cost:** 50 gold (data) plus the forced-spec thought/Half-hearted debuff when it
+  goes against the character's preference. Preferences never change for now.
+- **Profession mastery caps:** none (doc default).
+- **Mood scale:** 0-100 with baseline 50 plus thoughts. Breaks below 25/15/5.
+- **Spec-unlock prompt:** headless/soak runs set `world.auto_spec` (preferred spec);
+  the player chooses otherwise.
+- **Loot defaults:** master looter; `world.auto_loot` makes the master looter pick the
+  biggest upgrade automatically (headless). Heirlooms go to the closest kin's relic slot
+  as a keepsake (affix stats only).
+- **Crafters** only pick up work orders they succeed at with >= 75% (data), so rare
+  materials aren't gambled by novices unless the player forces it.
+- **Expeditions pause the hall clock**; when they return, the world advances
+  `expedition_hours` (18h) at once.
+- **Guild size:** applicants stop at 24 members (data).

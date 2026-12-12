@@ -68,6 +68,16 @@ ids!(THOUGHTS, thought {
     CRAFTED_MASTERPIECE = "crafted_masterpiece",
     BOTCHED_WORK = "botched_work",
     MASTERY = "mastery",
+    FESTIVAL = "festival",
+    HALL_FIRE = "hall_fire",
+    ROBBED = "robbed",
+    LEFT_FOR_RIVAL = "left_for_rival",
+    LEFT_GUILD = "left_guild",
+    REALM_FIRST = "realm_first",
+    RIVAL_FIRST = "rival_first",
+    WITNESSED_TANTRUM = "witnessed_tantrum",
+    HAD_BREAKDOWN = "had_breakdown",
+    DEFENDED_HALL = "defended_hall",
 });
 
 ids!(EFFECTS, effect {

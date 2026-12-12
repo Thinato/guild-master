@@ -19,4 +19,8 @@
         modifiers: [(stat: Damage, value: -0.10), (stat: MaxHp, value: -0.05)]),
     (id: "shaken", name: "Shaken", region: Head, heal_days: (3, 8), severe: false,
         modifiers: [(stat: MistakeChance, value: 0.04), (stat: FleeChance, value: 0.1)]),
+    (id: "fever", name: "Fever", region: Torso, heal_days: (3, 7), severe: true,
+        modifiers: [(stat: Damage, value: -0.2), (stat: MaxHp, value: -0.2)]),
+    (id: "smoke_lungs", name: "Smoke in the lungs", region: Torso, heal_days: (2, 5), severe: false,
+        modifiers: [(stat: MaxHp, value: -0.1)]),
 ]

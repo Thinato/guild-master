@@ -1,0 +1,17 @@
+// Storytellers pace events from the guild's wealth, strength and recent losses.
+// threat budget per event = (base + per_day * day + wealth_weight * wealth/1000) * random(1-randomness, 1+randomness)
+//                           - loss_relief * recent deaths. Events cost threat; big ones trigger a calm period.
+[
+    (id: "chronicler", name: "The Chronicler", desc: "Steady build-up with rising peaks of danger.",
+        gap_days: (2, 5), threat_base: 3.0, threat_per_day: 0.06, wealth_weight: 1.0, randomness: 0.25,
+        loss_relief: 3.0, major_cost: 6.0, calm_days: 4,
+        weights: { World: 1.0, Divine: 1.0, Social: 1.6, Economic: 1.0, Home: 0.8 }),
+    (id: "hearth_keeper", name: "The Hearth-Keeper", desc: "Long calm stretches, gentle threats; for players who want to build.",
+        gap_days: (4, 9), threat_base: 2.0, threat_per_day: 0.02, wealth_weight: 0.4, randomness: 0.15,
+        loss_relief: 5.0, major_cost: 5.0, calm_days: 10,
+        weights: { World: 1.0, Divine: 1.0, Social: 2.0, Economic: 1.5, Home: 0.3 }),
+    (id: "trickster", name: "The Trickster", desc: "Random timing and intensity; anything can happen.",
+        gap_days: (1, 8), threat_base: 4.0, threat_per_day: 0.04, wealth_weight: 1.0, randomness: 0.9,
+        loss_relief: 1.0, major_cost: 8.0, calm_days: 1,
+        weights: { World: 1.0, Divine: 1.0, Social: 1.0, Economic: 1.0, Home: 1.0 }),
+]

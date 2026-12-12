@@ -48,7 +48,6 @@ pub fn daily(world: &mut World, content: &ContentDb) {
 
     romance(world, content);
     births(world, content);
-    applicants(world, content);
 }
 
 fn romance(world: &mut World, content: &ContentDb) {
@@ -176,22 +175,13 @@ pub fn spawn_sibling(world: &mut World, content: &ContentDb, of: CharId, level_r
     sib
 }
 
-/// Placeholder recruitment until the storyteller sends applicants (M7 replaces this).
-fn applicants(world: &mut World, content: &ContentDb) {
-    let life = &content.balance.life;
-    if world.active_ids().len() >= life.guild_target_size || !world.rng.chance(life.applicant_chance_per_day) {
-        return;
-    }
-    recruit_applicant(world, content);
-}
-
 /// An applicant joins; sometimes they are related to a current member.
 pub fn recruit_applicant(world: &mut World, content: &ContentDb) -> CharId {
-    let life = &content.balance.life;
+    let story = &content.balance.story;
     let members = world.active_ids();
     let avg = members.iter().map(|&m| world.chars[m].level).sum::<u32>() / members.len().max(1) as u32;
     let lr = (avg.saturating_sub(4).max(1), avg.max(2));
-    let (id, text) = if !members.is_empty() && world.rng.chance(life.applicant_relative_chance) {
+    let (id, text) = if !members.is_empty() && world.rng.chance(story.applicant_relative_chance) {
         let of = members[world.rng.index(members.len())];
         let id = spawn_sibling(world, content, of, lr);
         let text =
