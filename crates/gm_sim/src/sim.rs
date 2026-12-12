@@ -29,6 +29,9 @@ impl Default for NewGame {
 pub enum Command {
     SetSpec { who: u64, spec: String },
     HoldFuneral { who: u64 },
+    SetLootPolicy { policy: crate::loot::LootPolicy },
+    AssignLoot { item: u64, to: u64 },
+    RepairGear,
 }
 
 pub struct Sim {
@@ -49,6 +52,11 @@ impl Sim {
             let of = world.active_ids()[i * 3];
             crate::life::spawn_sibling(&mut world, &content, of, opts.level_range);
         }
+        for id in world.active_ids() {
+            crate::items::starter_kit(&mut world, &content, id);
+            // Founding members are veterans of the guild, not newcomers.
+            world.chars[id].joined_day = -world.rng.range_i(60, 600);
+        }
         let mut sim = Sim { content, world };
         for id in sim.world.active_ids() {
             crate::mood::refresh(&mut sim.world, &sim.content, id);
@@ -61,6 +69,17 @@ impl Sim {
         match cmd {
             Command::SetSpec { who, spec } => crate::specs::set_spec(w, c, CharId::from_u64(who), &spec, true),
             Command::HoldFuneral { who } => crate::life::hold_funeral(w, c, CharId::from_u64(who)),
+            Command::SetLootPolicy { policy } => {
+                w.loot_policy = policy;
+                Ok(())
+            }
+            Command::AssignLoot { item, to } => {
+                crate::loot::assign(w, c, crate::items::ItemId::from_u64(item), CharId::from_u64(to))
+            }
+            Command::RepairGear => {
+                crate::items::repair_all(w, c);
+                Ok(())
+            }
         }
     }
 

@@ -42,7 +42,7 @@ pub fn daily(world: &mut World, content: &ContentDb) {
         }
         if world.rng.chance(p) {
             let cause = if a >= life.old_age_start { "old age" } else { "a sudden illness" };
-            kill(world, content, id, cause, None);
+            kill(world, content, id, cause, None, None);
         }
     }
 
@@ -225,7 +225,15 @@ fn grief_thought(world: &World, mourner: CharId, dead: CharId) -> Option<&'stati
 
 /// Permadeath. The dead stay in the world (memorial) and everyone close grieves.
 /// `killer` names the boss or faction responsible, for vengeance.
-pub fn kill(world: &mut World, content: &ContentDb, who: CharId, cause: &str, killer: Option<&str>) {
+/// `body_in` names the dungeon where the body (and its gear) was left, if not brought home.
+pub fn kill(
+    world: &mut World,
+    content: &ContentDb,
+    who: CharId,
+    cause: &str,
+    killer: Option<&str>,
+    body_in: Option<&str>,
+) {
     if !world.chars[who].is_alive() {
         return;
     }
@@ -262,6 +270,7 @@ pub fn kill(world: &mut World, content: &ContentDb, who: CharId, cause: &str, ki
     let mut chars = vec![who];
     chars.extend(mourners);
     world.log(LogCategory::Death, true, chars, text);
+    crate::loot::on_death(world, content, who, body_in);
 }
 
 /// Hold a funeral: grief for this person softens and mourners get closure.
@@ -308,7 +317,7 @@ mod tests {
         let a = generate::spawn_random(&mut w, &content, &Spawn::adult(10));
         let b = spawn_sibling(&mut w, &content, a, (8, 8));
         let other = generate::spawn_random(&mut w, &content, &Spawn::adult(10));
-        kill(&mut w, &content, a, "the Furnace Wyrm", Some("ashmaw"));
+        kill(&mut w, &content, a, "the Furnace Wyrm", Some("ashmaw"), None);
         let grief = |w: &World, who, id: &str| {
             w.chars[who].thoughts.iter().find(|t| t.id == id && t.other == Some(a)).map(|t| t.mood)
         };

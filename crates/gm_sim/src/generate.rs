@@ -98,6 +98,9 @@ pub fn spawn_random(world: &mut World, content: &ContentDb, spawn: &Spawn) -> Ch
         funeral_held: false,
         vendetta: None,
         injuries: Vec::new(),
+        equipment: BTreeMap::new(),
+        loot_count: 0,
+        joined_day: world.day(),
     };
     world.chars.insert(c)
 }

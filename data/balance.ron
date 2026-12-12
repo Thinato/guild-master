@@ -189,4 +189,29 @@
         party_spacing: 2.5,
         arena_half_width: 18.0,
     ),
+    loot: (
+        quality_weights: { Crude: 10.0, Common: 50.0, Fine: 28.0, Masterwork: 10.0, Legendary: 2.0 },
+        quality_mult: { Crude: 0.7, Common: 1.0, Fine: 1.2, Masterwork: 1.45, Legendary: 1.8 },
+        affixes_by_quality: { Crude: 0, Common: 0, Fine: 1, Masterwork: 2, Legendary: 3 },
+        // LootLuck shifts weight from low tiers to high tiers by this factor per point.
+        luck_shift: 1.5,
+        max_durability: 100.0,
+        durability_per_fight: 3.0,
+        durability_on_down: 12.0,
+        repair_gold_per_point: 0.5,
+        // Item score: power counts this much per 0.01, armor this much per point.
+        score_power: 1.0,
+        score_armor: 0.4,
+        score_affix: 3.0,
+        // Thoughts scale with LootMood (Greedy doubles them).
+        favoritism_margin: 2,
+        council_size: 3,
+        council_bias: 20.0,
+        dkp_per_run: 10,
+        dkp_item_cost: 30,
+        dkp_newcomer_days: 30,
+        ninja_mood_max: 40.0,
+        ninja_chance: 0.25,
+        starting_quality: Common,
+    ),
 )

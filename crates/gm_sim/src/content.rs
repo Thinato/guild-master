@@ -87,6 +87,102 @@ pub struct Balance {
     pub life: LifeBalance,
     pub faith: FaithBalance,
     pub combat: CombatBalance,
+    pub loot: LootBalance,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub enum Slot {
+    MainHand,
+    OffHand,
+    Head,
+    Body,
+    Trinket,
+    Relic,
+}
+
+impl Slot {
+    pub const ALL: [Slot; 6] = [Slot::MainHand, Slot::OffHand, Slot::Head, Slot::Body, Slot::Trinket, Slot::Relic];
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub enum Quality {
+    Crude,
+    Common,
+    Fine,
+    Masterwork,
+    Legendary,
+}
+
+impl Quality {
+    pub const ALL: [Quality; 5] =
+        [Quality::Crude, Quality::Common, Quality::Fine, Quality::Masterwork, Quality::Legendary];
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LootBalance {
+    pub quality_weights: BTreeMap<Quality, f32>,
+    pub quality_mult: BTreeMap<Quality, f32>,
+    pub affixes_by_quality: BTreeMap<Quality, usize>,
+    pub luck_shift: f32,
+    pub max_durability: f32,
+    pub durability_per_fight: f32,
+    pub durability_on_down: f32,
+    pub repair_gold_per_point: f32,
+    pub score_power: f32,
+    pub score_armor: f32,
+    pub score_affix: f32,
+    pub favoritism_margin: u32,
+    pub council_size: usize,
+    pub council_bias: f32,
+    pub dkp_per_run: i32,
+    pub dkp_item_cost: i32,
+    pub dkp_newcomer_days: i64,
+    pub ninja_mood_max: f32,
+    pub ninja_chance: f32,
+    pub starting_quality: Quality,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ItemDef {
+    pub id: String,
+    pub name: String,
+    pub slot: Slot,
+    pub level: u32,
+    #[serde(default)]
+    pub power: f32,
+    #[serde(default)]
+    pub armor: f32,
+    #[serde(default)]
+    pub armor_type: Option<ArmorType>,
+    #[serde(default)]
+    pub classes: Vec<String>,
+    #[serde(default)]
+    pub mods: Vec<Modifier>,
+    #[serde(default)]
+    pub set: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AffixDef {
+    pub id: String,
+    pub name: String,
+    pub weight: f32,
+    pub mods: Vec<Modifier>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SetDef {
+    pub id: String,
+    pub name: String,
+    pub pieces: usize,
+    pub mods: Vec<Modifier>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct ItemsFile {
+    items: Vec<ItemDef>,
+    affixes: Vec<AffixDef>,
+    sets: Vec<SetDef>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -245,6 +341,12 @@ pub struct EnemyDef {
     pub boss: bool,
     #[serde(default)]
     pub abilities: Vec<BossAbilityDef>,
+    #[serde(default)]
+    pub loot: Vec<(String, f32)>,
+    #[serde(default)]
+    pub drops: u32,
+    #[serde(default)]
+    pub gold: (i64, i64),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -582,6 +684,9 @@ pub struct ContentDb {
     pub enemies: BTreeMap<String, EnemyDef>,
     pub dungeons: BTreeMap<String, DungeonDef>,
     pub injuries: BTreeMap<String, InjuryDef>,
+    pub items: BTreeMap<String, ItemDef>,
+    pub affixes: BTreeMap<String, AffixDef>,
+    pub sets: BTreeMap<String, SetDef>,
     pub names: NameLists,
 }
 
@@ -609,6 +714,7 @@ content_files!(
     "enemies.ron",
     "dungeons.ron",
     "injuries.ron",
+    "items.ron",
     "names.ron"
 );
 
@@ -618,7 +724,10 @@ trait HasId {
 macro_rules! has_id {
     ($($t:ty),*) => { $(impl HasId for $t { fn id(&self) -> &str { &self.id } })* };
 }
-has_id!(ClassDef, TraitDef, ThoughtDef, EffectDef, GodDef, AbilityDef, EnemyDef, DungeonDef, InjuryDef);
+has_id!(
+    ClassDef, TraitDef, ThoughtDef, EffectDef, GodDef, AbilityDef, EnemyDef, DungeonDef, InjuryDef, ItemDef, AffixDef,
+    SetDef
+);
 
 fn parse<T: for<'de> Deserialize<'de>>(file: &str, src: &str) -> Result<T, String> {
     // IMPLICIT_SOME lets data files write `domain: Fire` instead of `domain: Some(Fire)`.
@@ -654,7 +763,11 @@ impl ContentDb {
     }
 
     pub fn from_sources(mut read: impl FnMut(&str) -> Result<String, String>) -> Result<ContentDb, String> {
+        let items: ItemsFile = parse("items.ron", &read("items.ron")?)?;
         let db = ContentDb {
+            items: index("items.ron", items.items)?,
+            affixes: index("items.ron", items.affixes)?,
+            sets: index("items.ron", items.sets)?,
             balance: parse("balance.ron", &read("balance.ron")?)?,
             classes: index("classes.ron", parse("classes.ron", &read("classes.ron")?)?)?,
             traits: index("traits.ron", parse("traits.ron", &read("traits.ron")?)?)?,
@@ -746,6 +859,25 @@ impl ContentDb {
                     && !self.enemies.contains_key(add)
                 {
                     errs.push(format!("enemy '{}' summons unknown enemy '{add}'", e.id));
+                }
+            }
+        }
+        for e in self.enemies.values() {
+            for (item, _) in &e.loot {
+                if !self.items.contains_key(item) {
+                    errs.push(format!("enemy '{}' drops unknown item '{item}'", e.id));
+                }
+            }
+        }
+        for i in self.items.values() {
+            if let Some(s) = &i.set
+                && !self.sets.contains_key(s)
+            {
+                errs.push(format!("item '{}' is in unknown set '{s}'", i.id));
+            }
+            for c in &i.classes {
+                if !self.classes.contains_key(c) {
+                    errs.push(format!("item '{}' names unknown class '{c}'", i.id));
                 }
             }
         }

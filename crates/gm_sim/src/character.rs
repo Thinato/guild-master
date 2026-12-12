@@ -93,6 +93,9 @@ pub struct Character {
     pub funeral_held: bool,
     pub vendetta: Option<Vendetta>,
     pub injuries: Vec<crate::injury::Injury>,
+    pub equipment: BTreeMap<crate::content::Slot, crate::items::ItemId>,
+    pub loot_count: u32,
+    pub joined_day: i64,
 }
 
 impl Character {

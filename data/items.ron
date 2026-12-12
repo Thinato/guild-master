@@ -1,0 +1,55 @@
+// Gear. power: added to the Power stat (fraction). armor: armor points.
+// armor_type restricts body/head pieces; classes restricts weapons (empty = anyone).
+// Affixes roll by quality (balance.loot.affixes_by_quality). Sets grant bonuses at N pieces.
+(
+    items: [
+        // Starter gear
+        (id: "worn_sword", name: "Worn Sword", slot: MainHand, level: 5, power: 0.05, classes: ["warrior", "rogue"]),
+        (id: "apprentice_staff", name: "Apprentice Staff", slot: MainHand, level: 5, power: 0.05, classes: ["mage", "priest", "shapeshifter", "pact_caster"]),
+        (id: "hunting_bow", name: "Hunting Bow", slot: MainHand, level: 5, power: 0.05, classes: ["hunter"]),
+        (id: "cloth_robe", name: "Cloth Robe", slot: Body, level: 5, armor: 4.0, armor_type: Cloth),
+        (id: "leather_jerkin", name: "Leather Jerkin", slot: Body, level: 5, armor: 8.0, armor_type: Leather),
+        (id: "mail_hauberk", name: "Mail Hauberk", slot: Body, level: 5, armor: 12.0, armor_type: Mail),
+        (id: "plate_cuirass", name: "Plate Cuirass", slot: Body, level: 5, armor: 16.0, armor_type: Plate),
+        (id: "pine_shield", name: "Pine Shield", slot: OffHand, level: 5, armor: 10.0, classes: ["warrior"]),
+        // Ember Mines (dungeon) drops
+        (id: "forgemasters_hammer", name: "Forgemaster's Hammer", slot: MainHand, level: 16, power: 0.18, classes: ["warrior", "shapeshifter"]),
+        (id: "slag_etched_band", name: "Slag-Etched Band", slot: Trinket, level: 16, power: 0.08, mods: [(stat: Resist, value: 0.06, domain: Fire)]),
+        (id: "emberforged_helm", name: "Emberforged Helm", slot: Head, level: 16, armor: 14.0, armor_type: Plate, mods: [(stat: Resist, value: 0.05, domain: Fire)]),
+        (id: "cinderweave_robe", name: "Cinderweave Robe", slot: Body, level: 16, power: 0.08, armor: 6.0, armor_type: Cloth),
+        (id: "imp_hide_vest", name: "Imp-Hide Vest", slot: Body, level: 16, power: 0.06, armor: 12.0, armor_type: Leather),
+        (id: "ulgrins_ward", name: "Ulgrin's Ward", slot: OffHand, level: 16, armor: 18.0, classes: ["warrior"]),
+        (id: "smouldering_wand", name: "Smouldering Wand", slot: MainHand, level: 16, power: 0.16, classes: ["mage", "priest", "pact_caster", "shapeshifter"]),
+        (id: "tunnel_rifle", name: "Tunnelers' Longbow", slot: MainHand, level: 16, power: 0.16, classes: ["hunter"]),
+        (id: "ghoulbone_dagger", name: "Ghoulbone Dagger", slot: MainHand, level: 16, power: 0.16, classes: ["rogue"]),
+        // Furnace Lair (raid) drops
+        (id: "ashmaw_fang", name: "Ashmaw's Fang", slot: MainHand, level: 22, power: 0.30, classes: ["warrior", "rogue", "hunter"], set: "wyrmslayer"),
+        (id: "furnace_heart", name: "Heart of the Furnace", slot: Trinket, level: 22, power: 0.10, mods: [(stat: Resist, value: 0.15, domain: Fire)]),
+        (id: "wyrmscale_breastplate", name: "Wyrmscale Breastplate", slot: Body, level: 22, armor: 28.0, armor_type: Plate, set: "wyrmslayer"),
+        (id: "wyrmhide_jerkin", name: "Wyrmhide Jerkin", slot: Body, level: 22, power: 0.10, armor: 16.0, armor_type: Leather, set: "wyrmslayer"),
+        (id: "smoldering_mantle", name: "Smoldering Mantle", slot: Body, level: 22, power: 0.14, armor: 8.0, armor_type: Cloth, set: "wyrmslayer"),
+        (id: "wyrmscale_hauberk", name: "Wyrmscale Hauberk", slot: Body, level: 22, power: 0.10, armor: 20.0, armor_type: Mail, set: "wyrmslayer"),
+        (id: "cinder_scepter", name: "Cinder Scepter", slot: MainHand, level: 22, power: 0.30, classes: ["mage", "priest", "pact_caster", "shapeshifter"], set: "wyrmslayer"),
+        // Crafted (blacksmithing, M6)
+        (id: "iron_cuirass", name: "Iron Cuirass", slot: Body, level: 12, armor: 20.0, armor_type: Plate),
+        (id: "iron_blade", name: "Iron Blade", slot: MainHand, level: 12, power: 0.12, classes: ["warrior", "rogue"]),
+        (id: "emberite_plate", name: "Emberite Plate", slot: Body, level: 20, armor: 24.0, armor_type: Plate, mods: [(stat: Resist, value: 0.25, domain: Fire)]),
+        (id: "emberite_helm", name: "Emberite Helm", slot: Head, level: 20, armor: 16.0, armor_type: Plate, mods: [(stat: Resist, value: 0.15, domain: Fire)]),
+        (id: "emberite_charm", name: "Emberite Charm", slot: Trinket, level: 20, mods: [(stat: Resist, value: 0.20, domain: Fire)]),
+        // Holy symbols for the relic slot
+        (id: "dawn_sigil", name: "Sigil of the Dawn", slot: Relic, level: 10, mods: [(stat: Healing, value: 0.05)]),
+    ],
+    affixes: [
+        (id: "of_embers", name: "of Embers", weight: 1.0, mods: [(stat: Resist, value: 0.08, domain: Fire)]),
+        (id: "of_might", name: "of Might", weight: 1.0, mods: [(stat: Power, value: 0.05)]),
+        (id: "of_mending", name: "of Mending", weight: 0.8, mods: [(stat: Healing, value: 0.06)]),
+        (id: "of_vigor", name: "of Vigor", weight: 1.0, mods: [(stat: MaxHp, value: 0.06)]),
+        (id: "of_focus", name: "of Focus", weight: 0.7, mods: [(stat: MistakeChance, value: -0.02)]),
+        (id: "of_haste", name: "of Haste", weight: 0.7, mods: [(stat: Haste, value: 0.05)]),
+        (id: "of_the_deep", name: "of the Deep", weight: 0.6, mods: [(stat: ManaRegen, value: 0.15)]),
+        (id: "of_fortune", name: "of Fortune", weight: 0.5, mods: [(stat: CritChance, value: 0.03)]),
+    ],
+    sets: [
+        (id: "wyrmslayer", name: "Wyrmslayer", pieces: 2, mods: [(stat: Resist, value: 0.10, domain: Fire), (stat: Damage, value: 0.05)]),
+    ],
+)

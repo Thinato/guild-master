@@ -1209,7 +1209,8 @@ pub fn resolve(world: &mut World, content: &ContentDb, battle: &Battle, place: &
             } else {
                 let killer = u.downed_by.clone();
                 let kname = killer.as_deref().map(|k| content.enemies[k].name.clone()).unwrap_or("their wounds".into());
-                crate::life::kill(world, content, c, &format!("slain by {kname} in {place}"), killer.as_deref());
+                let body = (battle.outcome == Some(Outcome::Wipe)).then_some(place);
+                crate::life::kill(world, content, c, &format!("slain by {kname} in {place}"), killer.as_deref(), body);
                 rep.deaths.push(c);
                 continue;
             }
@@ -1218,6 +1219,15 @@ pub fn resolve(world: &mut World, content: &ContentDb, battle: &Battle, place: &
         if world.rng.chance(bal.injury_chance_on_down) {
             crate::injury::injure_random(world, content, c, place);
             rep.injured.push(c);
+        }
+    }
+
+    // Gear wears down; going down hurts it more.
+    for u in &party {
+        let Some(c) = u.char_id else { continue };
+        if world.chars[c].is_alive() {
+            let wear = if u.state == UnitState::Downed { content.balance.loot.durability_on_down } else { 0.0 };
+            crate::items::wear(world, c, content.balance.loot.durability_per_fight + wear);
         }
     }
 
@@ -1256,6 +1266,19 @@ pub fn resolve(world: &mut World, content: &ContentDb, battle: &Battle, place: &
                 }
             }
         }
+        // Loot and gold from the fallen enemies; bodies left here earlier come home.
+        let looters: Vec<CharId> = alive.iter().copied().filter(|&c| world.chars[c].is_active()).collect();
+        let mut drops = Vec::new();
+        for &(_, victim) in &battle.kills {
+            let Some(eid) = battle.units[victim].enemy_id.as_deref() else { continue };
+            let (lo, hi) = content.enemies[eid].gold;
+            world.gold += world.rng.range_i(lo, hi);
+            drops.extend(crate::loot::roll_drops(world, content, eid, &looters, place));
+        }
+        if !drops.is_empty() {
+            crate::loot::distribute(world, content, drops, &looters, place);
+        }
+        crate::loot::recover_bodies(world, content, place);
     } else if battle.outcome == Some(Outcome::Wipe) {
         for &c in &alive {
             world.add_thought(content, c, th::WIPED, None);

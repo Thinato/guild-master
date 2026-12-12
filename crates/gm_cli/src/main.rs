@@ -6,6 +6,7 @@ use gm_sim::ContentDb;
 
 mod combat;
 mod faith;
+mod loot;
 mod people;
 mod soak;
 
@@ -50,6 +51,7 @@ demos:
   soak      M2: 10-year soak run producing families, births and deaths (--days to shorten)
   faith     M3: a year of favor, blessings, wrath and Divine Tides (patch notes)
   combat    M4: text combat log — dungeon boss (5) and raid boss (10), then the aftermath
+  loot      M5: the four loot policies, their drama, and an heirloom
   help      this text
 ";
 
@@ -68,6 +70,7 @@ fn main() {
         "soak" => soak::soak_demo(&args),
         "faith" => faith::faith_demo(&args),
         "combat" => combat::combat_demo(&args),
+        "loot" => loot::loot_demo(&args),
         _ => print!("{HELP}"),
     }
 }

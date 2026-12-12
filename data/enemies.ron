@@ -6,13 +6,16 @@
 //   Cast(cast_time)          interruptible cast; on completion hits every party member
 //   Summon(enemy, count)     calls adds
 //   Enrage                   damage multiplier (balance.combat.enrage_mult) from first_at onward
+// loot: (item, weight) table; drops: how many items; gold: (min, max).
 [
-    (id: "cinder_imp", name: "Cinder Imp", level: 13, hp: 260.0, damage: 14.0, swing: 2.0, range: 12.0, domain: Fire, armor: 10.0),
-    (id: "slag_golem", name: "Slag Golem", level: 14, hp: 520.0, damage: 22.0, swing: 2.6, range: 2.5, domain: Physical, armor: 60.0),
-    (id: "tunnel_ghoul", name: "Tunnel Ghoul", level: 13, hp: 340.0, damage: 16.0, swing: 2.0, range: 2.5, domain: Physical, armor: 20.0, undead: true),
+    (id: "cinder_imp", name: "Cinder Imp", level: 13, hp: 260.0, damage: 14.0, swing: 2.0, range: 12.0, domain: Fire, armor: 10.0, gold: (2, 6)),
+    (id: "slag_golem", name: "Slag Golem", level: 14, hp: 520.0, damage: 22.0, swing: 2.6, range: 2.5, domain: Physical, armor: 60.0, gold: (4, 10)),
+    (id: "tunnel_ghoul", name: "Tunnel Ghoul", level: 13, hp: 340.0, damage: 16.0, swing: 2.0, range: 2.5, domain: Physical, armor: 20.0, undead: true, gold: (3, 8)),
     (
         id: "forgemaster_ulgrin", name: "Forgemaster Ulgrin", level: 16, hp: 7000.0, damage: 30.0, swing: 2.4, range: 2.5,
         domain: Fire, armor: 50.0, boss: true,
+        drops: 2, gold: (60, 120),
+        loot: [("forgemasters_hammer", 1.0), ("slag_etched_band", 1.0), ("emberforged_helm", 1.0), ("cinderweave_robe", 1.0), ("imp_hide_vest", 1.0), ("ulgrins_ward", 0.7), ("smouldering_wand", 1.0), ("tunnel_rifle", 0.8), ("ghoulbone_dagger", 0.8)],
         abilities: [
             (id: "hammer_sweep", name: "Hammer Sweep", kind: Cleave(3.0), damage: 45.0, first_at: 6.0, every: 10.0, domain: Physical),
             (id: "slag_pool", name: "Slag Pool", kind: GroundPool(3.0, 30.0, 8.0), damage: 0.0, first_at: 9.0, every: 14.0, domain: Fire),
@@ -23,6 +26,8 @@
     (
         id: "ashmaw", name: "Ashmaw, the Furnace Wyrm", level: 20, hp: 52000.0, damage: 55.0, swing: 2.2, range: 3.0,
         domain: Fire, armor: 70.0, boss: true,
+        drops: 4, gold: (300, 500),
+        loot: [("ashmaw_fang", 1.0), ("furnace_heart", 0.8), ("wyrmscale_breastplate", 1.0), ("wyrmhide_jerkin", 1.0), ("smoldering_mantle", 1.0), ("wyrmscale_hauberk", 1.0), ("cinder_scepter", 1.0)],
         abilities: [
             (id: "searing_bite", name: "Searing Bite", kind: Cleave(3.5), damage: 70.0, first_at: 5.0, every: 9.0, domain: Fire),
             (id: "magma_pool", name: "Magma Pool", kind: GroundPool(3.5, 45.0, 10.0), damage: 0.0, first_at: 8.0, every: 11.0, domain: Fire),

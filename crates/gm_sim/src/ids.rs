@@ -52,6 +52,16 @@ ids!(THOUGHTS, thought {
     SEEKS_VENGEANCE = "seeks_vengeance",
     AVENGED = "avenged",
     INJURED = "injured",
+    GOT_DROP = "got_drop",
+    PASSED_OVER = "passed_over",
+    LOST_ROLL = "lost_roll",
+    RIVAL_GOT_DROP = "rival_got_drop",
+    COUNCIL_RIGGED = "council_rigged",
+    FAVORITISM = "favoritism",
+    LOCKED_OUT = "locked_out",
+    CARRIES_HEIRLOOM = "carries_heirloom",
+    WEARING_FRIENDS_WORK = "wearing_friends_work",
+    BROKEN_GEAR = "broken_gear",
 });
 
 ids!(EFFECTS, effect {

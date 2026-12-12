@@ -62,4 +62,15 @@
     (id: "seeks_vengeance", label: "I will avenge {other}", mood: -3.0, days: 0.0),
     (id: "avenged", label: "Avenged {other}", mood: 12.0, days: 15.0),
     (id: "injured", label: "Hurt and stuck in the infirmary", mood: -4.0, days: 0.0),
+    // Loot
+    (id: "got_drop", label: "Got the drop I wanted", mood: 8.0, days: 5.0, stack_limit: 3, stack_mult: 0.3),
+    (id: "passed_over", label: "Passed over again", mood: -10.0, days: 6.0, stack_limit: 4, stack_mult: 0.6),
+    (id: "lost_roll", label: "Lost the roll", mood: -3.0, days: 2.0, stack_limit: 3, stack_mult: 0.5),
+    (id: "rival_got_drop", label: "My rival {other} got the drop", mood: -6.0, days: 4.0),
+    (id: "council_rigged", label: "The council is rigged", mood: -4.0, days: 5.0, stack_limit: 3, stack_mult: 0.5),
+    (id: "favoritism", label: "{other} is the master looter's favorite", mood: -3.0, days: 5.0, stack_limit: 3, stack_mult: 0.5),
+    (id: "locked_out", label: "New here, locked out of loot", mood: -5.0, days: 5.0, stack_limit: 2, stack_mult: 0.5),
+    (id: "carries_heirloom", label: "Carrying {other}'s heirloom", mood: 4.0, days: 0.0),
+    (id: "wearing_friends_work", label: "Wearing gear {other} made", mood: 2.0, days: 0.0),
+    (id: "broken_gear", label: "My gear is falling apart", mood: -3.0, days: 0.0),
 ]

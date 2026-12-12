@@ -48,6 +48,7 @@ fn situational(content: &ContentDb, c: &Character) -> Vec<&'static str> {
 
 /// Expire old memories/effects, rebuild situational thoughts and recompute mood.
 pub fn refresh(world: &mut World, content: &ContentDb, who: CharId) {
+    let loot_thoughts = crate::loot::situational(world, who);
     let now = world.tick;
     let c = &mut world.chars[who];
     c.thoughts.retain(|t| t.expires.is_some_and(|e| e > now));
@@ -68,6 +69,10 @@ pub fn refresh(world: &mut World, content: &ContentDb, who: CharId) {
     for id in add {
         let def = content.thought(&id);
         c.thoughts.push(Thought { id, other: None, mood: def.mood, stacks: 1, expires: None });
+    }
+    for (id, other) in loot_thoughts {
+        let def = content.thought(id);
+        c.thoughts.push(Thought { id: def.id.clone(), other, mood: def.mood, stacks: 1, expires: None });
     }
     if let Some(v) = &c.vendetta {
         let def = content.thought(th::SEEKS_VENGEANCE);

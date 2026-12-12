@@ -45,6 +45,14 @@ pub struct World {
     /// Worship from NPC guilds and the wider world beyond the base values (rival guilds, M7).
     pub npc_worship: std::collections::BTreeMap<String, f32>,
     pub gold: i64,
+    pub items: SlotMap<crate::items::ItemId, crate::items::Item>,
+    pub loot_policy: crate::loot::LootPolicy,
+    /// Headless convenience: the master looter decides automatically (best upgrade).
+    pub auto_loot: bool,
+    pub pending_loot: Vec<crate::loot::PendingLoot>,
+    pub dkp: std::collections::BTreeMap<CharId, i32>,
+    pub officers: Vec<CharId>,
+    pub bodies: Vec<crate::loot::Body>,
     pub log: Vec<LogEntry>,
     pub next_log_seq: u64,
     /// Headless convenience: auto-assign preferred specs at the unlock level.
@@ -61,6 +69,13 @@ impl World {
             tides: Default::default(),
             npc_worship: Default::default(),
             gold: 0,
+            items: SlotMap::with_key(),
+            loot_policy: crate::loot::LootPolicy::MasterLooter,
+            auto_loot: false,
+            pending_loot: Vec::new(),
+            dkp: Default::default(),
+            officers: Vec::new(),
+            bodies: Vec::new(),
             log: Vec::new(),
             next_log_seq: 0,
             auto_spec: false,
@@ -161,5 +176,6 @@ impl World {
         total
             + crate::faith::tide_stat(self, content, stat, domain)
             + crate::injury::stat(self, content, who, stat, domain)
+            + crate::items::gear_stat(self, content, who, stat, domain)
     }
 }
