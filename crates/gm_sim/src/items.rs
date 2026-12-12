@@ -199,6 +199,28 @@ pub fn repair_all(world: &mut World, content: &ContentDb) -> i64 {
     cost
 }
 
+/// Give every unowned (vault) item to the active member it upgrades most.
+pub fn auto_equip_vault(world: &mut World, content: &ContentDb) -> usize {
+    let vault: Vec<ItemId> = world.items.iter().filter(|(_, i)| i.owner.is_none()).map(|(id, _)| id).collect();
+    let mut given = 0;
+    for item in vault {
+        let best = world
+            .active_ids()
+            .into_iter()
+            .map(|c| (c, upgrade_value(world, content, c, item)))
+            .filter(|(_, v)| *v > 0.0)
+            .max_by(|a, b| a.1.total_cmp(&b.1));
+        if let Some((who, _)) = best {
+            let iname = display_name(content, &world.items[item]);
+            let text = format!("{} now uses {iname} from the vault.", world.chars[who].full_name());
+            equip(world, content, who, item);
+            world.log(crate::world::LogCategory::Loot, false, vec![who], text);
+            given += 1;
+        }
+    }
+    given
+}
+
 /// Starter kit for a new member: a weapon for their class and body armor of their type.
 pub fn starter_kit(world: &mut World, content: &ContentDb, who: CharId) {
     let class = world.chars[who].class.clone();

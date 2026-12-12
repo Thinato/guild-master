@@ -62,6 +62,8 @@ pub struct World {
     /// Raid id -> day the lockout resets.
     pub lockouts: std::collections::BTreeMap<String, i64>,
     pub expedition: Option<crate::expedition::Expedition>,
+    /// Log of the most recently finished expedition (for the report screen).
+    pub last_expedition_log: Vec<String>,
     pub guild_name: String,
     pub story: crate::storyteller::StoryState,
     pub rivals: Vec<crate::storyteller::Rival>,
@@ -96,6 +98,7 @@ impl World {
             destroyed_nodes: Default::default(),
             lockouts: Default::default(),
             expedition: None,
+            last_expedition_log: Vec::new(),
             guild_name: "The Guild".into(),
             story: Default::default(),
             rivals: Vec::new(),

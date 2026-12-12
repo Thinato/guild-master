@@ -1,7 +1,7 @@
 # Progress
 
 ## Current milestone
-M9 — Expeditions in 3D (next)
+Vertical slice complete (end of M9). Next: M10 — Hall building
 
 ## Done
 - M0: Cargo workspace (`gm_sim`, `gm_cli`, `gm_godot`), CI (fmt, clippy -D warnings, tests,
@@ -82,14 +82,22 @@ M9 — Expeditions in 3D (next)
   loot policy, roster, character/guild/memorial tabs, spec buttons, funerals, log, toasts).
   Verified: `godot --headless --path godot -- --smoke` passes; screenshot looks right.
 
+- M9: `planner.gd` (destination, roster checkboxes, suggest party, gatherer per node,
+  interrupter, cooldown timing), `dungeon.gd` (arena, units with HP bars, hazards, casting
+  labels, party frames, pause/speed, focus by click, cooldowns, pull back), report panel on
+  return (`world.last_expedition_log`), forge orders + vault equip + repairs in the Guild
+  tab. Balance pass (`gm_cli balance`): mana scales with level, Ulgrin 9.5k hp, Ashmaw 62k,
+  kill XP 4/level, starting levels 10-15, founders start in their preferred spec.
+  `gm_cli slice` plays the loop headless; `tests/slice.rs` asserts it; PLAYING.md written.
+
 ## Next
-- M9 — Expeditions in 3D: `godot/scripts/planner.gd` (dungeon pick, party select, gatherer
-  per node, interrupter, cooldown timing, start), `godot/scripts/dungeon.gd` (arena view:
-  units + HP bars, hazards, casting bar, pause/speed, orders: click enemy = focus, pull
-  back, cooldowns; results). main.gd already `load()`s both and has `_enter_dungeon`/
-  `_leave_dungeon`. Then tune Ashmaw so a level ~18-20 raid with Emberite plate can win,
-  and make sure a death -> grieving sibling is visible in 3D (vertical slice).
-- Then PLAYING.md + final summary.
+- M10 — Hall building: room placement, crafting stations, work grid UI, stockpiles,
+  supply chain (consumables packed for expeditions, spoilage).
+- M11 — Saves and modding: versioned compressed saves (World is serde already; relations
+  map uses struct keys: use RON or a seq for JSON), commitment mode, mod folders
+  (`ContentDb::load_dir` exists).
+- Polish ideas: work priority grid UI, master-looter assignment UI (pending loot exists in
+  snapshot; bridge sets auto_loot=true), officer roles, difficulty presets.
 
 ## Gotchas
 - Godot: run `godot --headless --path godot --import` after adding scripts; macOS has no

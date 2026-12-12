@@ -3,7 +3,9 @@ extends Node3D
 ## between the guild hall and the dungeon view. The sim is crossed once per frame at most.
 ##
 ## User args (after `--`): --seed N, --storyteller ID, --smoke (run headless checks and quit),
-## --screenshot PATH (save a frame and quit), --frames N, --autoplay (start an expedition).
+## --screenshot PATH (save a frame and quit), --frames N, --autoplay DUNGEON (plan and start
+## an expedition at frame 10 with the suggested party), --fast (max dungeon speed),
+## --quit-when-done (quit once the party is back, printing the report).
 
 const SPEEDS := [0.0, 1.0, 4.0, 12.0]  # in-game hours per real second
 
@@ -97,6 +99,13 @@ func refresh() -> void:
 
 func _process(delta: float) -> void:
 	frames += 1
+	if args.has("planner") and frames == 10:
+		_open_planner()
+		planner.select_dungeon(args["planner"])
+	if args.has("autoplay") and frames == 10:
+		_open_planner()
+		planner.select_dungeon(args["autoplay"])
+		planner._start()
 	if sim.in_expedition():
 		if dungeon == null:
 			_enter_dungeon()
@@ -176,17 +185,18 @@ func _enter_dungeon() -> void:
 	dungeon = load("res://scripts/dungeon.gd").new()
 	dungeon.sim = sim
 	dungeon.main = self
+	if args.has("fast"):
+		dungeon.speed = 3
 	add_child(dungeon)
 	hall.visible = false
 	ui.visible = false
-	cam_target = Vector3(0, 0, 0)
-	cam_dist = 26.0
+	cam_target = Vector3(-3, 0, 1)
+	cam_dist = 30.0
 	_place_camera()
 	refresh()
 
 
 func _leave_dungeon() -> void:
-	var report: Array = dungeon.final_log
 	dungeon.queue_free()
 	dungeon = null
 	hall.visible = true
@@ -195,8 +205,16 @@ func _leave_dungeon() -> void:
 	cam_dist = 40.0
 	_place_camera()
 	refresh()
-	for line in report.slice(max(0, report.size() - 3)):
-		ui.toast(line)
+	# The report: the expedition log plus any letters it caused (deaths, grief, loot).
+	var lines: Array = snap["last_expedition_log"].duplicate()
+	for e in snap["log"].slice(max(0, snap["log"].size() - 25)):
+		if e["letter"] and not lines.has(e["text"]):
+			lines.append(e["text"].split("\n")[0])
+	ui.show_report(lines)
+	if args.has("quit-when-done"):
+		for l in lines:
+			print("report: ", l)
+		get_tree().quit()
 
 
 func _screenshot(path: String) -> void:

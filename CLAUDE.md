@@ -34,6 +34,9 @@ Status and next steps: `PROGRESS.md`. Defaulted design choices: `DECISIONS.md`.
 - `cargo run -p gm_cli -- help` — list demos
 - `./scripts/check-engine-free.sh` — dependency rule check
 - `./scripts/build-godot.sh` — build the gdext library into `godot/bin/`
+- `./scripts/smoke-godot.sh` — headless Godot checks (bridge smoke test + full expedition)
+- `godot --path godot` — play; `-- --screenshot PATH --frames N` saves a frame and quits
+- `cargo run --release -p gm_cli -- balance` — win rates vs bosses (tuning)
 
 ## Style
 - Plain structs in `slotmap` arenas; no ECS unless profiling demands it.

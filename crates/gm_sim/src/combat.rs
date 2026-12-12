@@ -1218,9 +1218,12 @@ pub fn resolve(world: &mut World, content: &ContentDb, battle: &Battle, place: &
                 rep.saved_by_god.push(c);
             } else {
                 let killer = u.downed_by.clone();
-                let kname = killer.as_deref().map(|k| content.enemies[k].name.clone()).unwrap_or("their wounds".into());
+                let cause = match killer.as_deref() {
+                    Some(k) => format!("slain by {} in {place}", content.enemies[k].name),
+                    None => format!("burned to death in {place}"),
+                };
                 let body = (battle.outcome == Some(Outcome::Wipe)).then_some(place);
-                crate::life::kill(world, content, c, &format!("slain by {kname} in {place}"), killer.as_deref(), body);
+                crate::life::kill(world, content, c, &cause, killer.as_deref(), body);
                 rep.deaths.push(c);
                 continue;
             }

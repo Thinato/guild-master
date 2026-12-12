@@ -202,6 +202,7 @@ pub struct Snapshot {
     pub recipes: Vec<(String, String, String, u32)>,
     pub dungeons: Vec<DungeonSnap>,
     pub expedition: Option<ExpeditionSnap>,
+    pub last_expedition_log: Vec<String>,
     pub pending_loot: Vec<PendingLootSnap>,
     pub rivals: Vec<(String, f32, u32)>,
     pub realm_firsts: Vec<(String, String, i64)>,
@@ -497,6 +498,7 @@ pub fn snapshot(world: &World, content: &ContentDb, log_limit: usize) -> Snapsho
             .collect(),
         dungeons,
         expedition: expedition(world, content),
+        last_expedition_log: world.last_expedition_log.clone(),
         pending_loot: world
             .pending_loot
             .iter()

@@ -67,6 +67,8 @@ pub enum Command {
         item: u64,
         who: u64,
     },
+    /// Hand every unused vault item to the member it upgrades most.
+    AutoEquipVault,
     StartExpedition {
         spec: ExpeditionCommand,
     },
@@ -139,8 +141,12 @@ impl Sim {
         }
         for id in world.active_ids() {
             crate::items::starter_kit(&mut world, &content, id);
-            // Founding members are veterans of the guild, not newcomers.
+            // Founding members are veterans of the guild, not newcomers, and arrive already
+            // playing the spec they prefer (the player can respec them).
             world.chars[id].joined_day = -world.rng.range_i(60, 600);
+            if world.chars[id].level >= content.balance.specs.unlock_level {
+                world.chars[id].spec = world.chars[id].preferred_spec.clone();
+            }
         }
         let mut sim = Sim { content, world };
         for id in sim.world.active_ids() {
@@ -197,6 +203,10 @@ impl Sim {
                     w.chars[prev].equipment.retain(|_, i| *i != item);
                 }
                 crate::items::equip(w, c, who, item);
+                Ok(())
+            }
+            Command::AutoEquipVault => {
+                crate::items::auto_equip_vault(w, c);
                 Ok(())
             }
             Command::StartExpedition { spec } => {
@@ -271,6 +281,9 @@ impl Sim {
         let Some(mut e) = w.expedition.take() else { return };
         e.advance(w, c);
         let done = e.phase == crate::expedition::Phase::Done;
+        if done {
+            w.last_expedition_log = e.log.clone();
+        }
         w.expedition = Some(e);
         if done {
             let hours = c.balance.professions.expedition_hours;
@@ -287,6 +300,7 @@ impl Sim {
         let (w, c) = (&mut self.world, &*self.content);
         let mut e = crate::expedition::Expedition::start(w, c, spec)?;
         e.run_to_end(w, c);
+        w.last_expedition_log = e.log.clone();
         let hours = c.balance.professions.expedition_hours;
         self.run_hours(hours);
         Ok(e)

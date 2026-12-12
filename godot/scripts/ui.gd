@@ -14,6 +14,8 @@ var roster_ids: Array = []
 var detail: RichTextLabel
 var spec_box: HBoxContainer
 var guild_text: RichTextLabel
+var forge_box: GridContainer
+var forge_built := false
 var memorial_box: VBoxContainer
 var log_text: RichTextLabel
 var toasts: VBoxContainer
@@ -107,10 +109,31 @@ func _build_tabs() -> void:
 	detail.bbcode_enabled = true
 	detail.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	char_tab.add_child(detail)
+	var guild_tab := VBoxContainer.new()
+	guild_tab.name = "Guild"
+	tabs.add_child(guild_tab)
+	var forge_label := Label.new()
+	forge_label.text = "Workshop orders (crafters with the skill pick these up during work hours):"
+	forge_label.autowrap_mode = TextServer.AUTOWRAP_WORD
+	guild_tab.add_child(forge_label)
+	forge_box = GridContainer.new()
+	forge_box.columns = 2
+	guild_tab.add_child(forge_box)
+	var tools := HBoxContainer.new()
+	guild_tab.add_child(tools)
+	var eq := Button.new()
+	eq.text = "Equip vault gear"
+	eq.tooltip_text = "Give unused gear in the vault to whoever it upgrades most."
+	eq.pressed.connect(func(): command.emit(JSON.stringify({"type": "AutoEquipVault"})))
+	tools.add_child(eq)
+	var rep := Button.new()
+	rep.text = "Pay for repairs"
+	rep.pressed.connect(func(): command.emit(JSON.stringify({"type": "RepairGear"})))
+	tools.add_child(rep)
 	guild_text = RichTextLabel.new()
-	guild_text.name = "Guild"
 	guild_text.bbcode_enabled = true
-	tabs.add_child(guild_text)
+	guild_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	guild_tab.add_child(guild_text)
 	var mem := ScrollContainer.new()
 	mem.name = "Memorial"
 	tabs.add_child(mem)
@@ -225,6 +248,14 @@ func _update_detail(snap: Dictionary) -> void:
 
 
 func _update_guild(snap: Dictionary) -> void:
+	if not forge_built:
+		forge_built = true
+		for r in snap["recipes"]:
+			var b := Button.new()
+			b.text = "%s (%s %d)" % [r[1], r[2], int(r[3])]
+			var rid: String = r[0]
+			b.pressed.connect(func(): command.emit(JSON.stringify({"type": "AddWorkOrder", "recipe": rid, "target": {"Count": 1}})))
+			forge_box.add_child(b)
 	var t := "[b]Stockpile[/b]\n"
 	for s in snap["stockpile"]:
 		t += "  %s: %d\n" % [s[1], int(s[2])]
@@ -308,3 +339,34 @@ func toast(text: String) -> void:
 func show_error(msg: String) -> void:
 	if msg != "":
 		toast("Can't do that: " + msg)
+
+
+func show_report(lines: Array) -> void:
+	var p := PanelContainer.new()
+	p.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	p.custom_minimum_size = Vector2(760, 460)
+	p.position = Vector2(-380, -230)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.09, 0.09, 0.11, 0.97)
+	sb.set_content_margin_all(14)
+	p.add_theme_stylebox_override("panel", sb)
+	add_child(p)
+	var v := VBoxContainer.new()
+	p.add_child(v)
+	var title := Label.new()
+	title.text = "Expedition report"
+	title.add_theme_font_size_override("font_size", 22)
+	v.add_child(title)
+	var t := RichTextLabel.new()
+	t.bbcode_enabled = true
+	t.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var text := ""
+	for l in lines:
+		var col := "#ffe08a" if ("died" in l or "Mourned" in l or "wipe" in l) else "#e0e0e0"
+		text += "[color=%s]• %s[/color]\n" % [col, l]
+	t.text = text
+	v.add_child(t)
+	var b := Button.new()
+	b.text = "Back to the hall"
+	b.pressed.connect(func(): p.queue_free())
+	v.add_child(b)

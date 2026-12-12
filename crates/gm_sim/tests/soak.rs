@@ -22,7 +22,12 @@ fn ten_year_soak_produces_families_and_deaths() {
                 births += 1;
             }
         }
-        partners += sim.world.log.iter().filter(|e| e.text.contains("are now partners")).count();
+        partners += sim
+            .world
+            .log
+            .iter()
+            .filter(|e| e.text.contains("are now partners") || e.text.contains("They said yes"))
+            .count();
         assert!(sim.world.active_ids().len() >= 6, "seed {seed}: guild collapsed");
     }
     assert!(births > 0, "no births in 30 guild-years");

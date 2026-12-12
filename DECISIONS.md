@@ -39,3 +39,7 @@ Choices the design doc leaves open, defaulted so work can continue. Revisit any 
 - **Expeditions pause the hall clock**; when they return, the world advances
   `expedition_hours` (18h) at once.
 - **Guild size:** applicants stop at 24 members (data).
+- **Founding members** at or above the spec-unlock level start in their preferred spec;
+  later level-ups prompt the player.
+- **Raid tuning target** (checked with `gm_cli balance`): Ashmaw beats starter-geared raids
+  and about half of level-18 raids with dungeon + Emberite gear; ~70-80% at level 20.
