@@ -1,0 +1,566 @@
+//! Snapshots: plain, serializable views of the world for presentation layers.
+//! Ids are `u64` (`CharId::to_u64`) so they cross any language boundary unchanged.
+
+use serde::{Deserialize, Serialize};
+
+use crate::character::{CharId, LifeStatus};
+use crate::combat::{Side, UnitState};
+use crate::content::{ContentDb, Slot};
+use crate::expedition::Phase;
+use crate::relations;
+use crate::world::World;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Named {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ThoughtSnap {
+    pub label: String,
+    pub mood: f32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RelationSnap {
+    pub id: u64,
+    pub name: String,
+    pub kinds: Vec<String>,
+    pub opinion: f32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ItemSnap {
+    pub id: u64,
+    pub slot: String,
+    pub name: String,
+    pub quality: String,
+    pub durability: f32,
+    pub heirloom: bool,
+    pub history: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SkillSnap {
+    pub id: String,
+    pub name: String,
+    pub level: u32,
+    pub passion: String,
+    pub priority: u8,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SpecSnap {
+    pub id: String,
+    pub name: String,
+    pub role: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CharSnap {
+    pub id: u64,
+    pub name: String,
+    pub full_name: String,
+    pub status: String,
+    pub age: u32,
+    pub class: String,
+    pub class_name: String,
+    pub level: u32,
+    pub spec: Option<String>,
+    pub spec_name: Option<String>,
+    pub role: String,
+    pub preferred_spec: Option<String>,
+    pub specs: Vec<SpecSnap>,
+    pub can_choose_spec: bool,
+    pub mood: f32,
+    pub activity: String,
+    pub god: Option<String>,
+    pub favor: f32,
+    pub traits: Vec<String>,
+    pub thoughts: Vec<ThoughtSnap>,
+    pub needs: Vec<(String, f32)>,
+    pub relations: Vec<RelationSnap>,
+    pub equipment: Vec<ItemSnap>,
+    pub skills: Vec<SkillSnap>,
+    pub injuries: Vec<String>,
+    pub effects: Vec<String>,
+    pub vendetta: Option<String>,
+    pub laid_up: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FallenSnap {
+    pub id: u64,
+    pub name: String,
+    pub cause: String,
+    pub day: i64,
+    pub funeral_held: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LogSnap {
+    pub seq: u64,
+    pub date: String,
+    pub letter: bool,
+    pub category: String,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TideSnap {
+    pub patch: u32,
+    pub ascendant: Vec<String>,
+    pub waning: Vec<String>,
+    pub notes: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DungeonSnap {
+    pub id: String,
+    pub name: String,
+    pub kind: String,
+    pub level: u32,
+    pub party_min: usize,
+    pub party_max: usize,
+    pub desc: String,
+    pub locked: bool,
+    pub encounters: Vec<String>,
+    /// (node id, node name, profession, level, available now)
+    pub nodes: Vec<(String, String, String, u32, bool)>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct UnitSnap {
+    pub idx: usize,
+    pub char_id: Option<u64>,
+    pub name: String,
+    pub enemy: bool,
+    pub boss: bool,
+    pub role: String,
+    pub hp: f32,
+    pub max_hp: f32,
+    pub shield: f32,
+    pub x: f32,
+    pub z: f32,
+    pub state: String,
+    pub casting: Option<String>,
+    pub cast_progress: f32,
+    pub target: Option<usize>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HazardSnap {
+    pub name: String,
+    pub x: f32,
+    pub z: f32,
+    pub radius: f32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ExpeditionSnap {
+    pub dungeon: String,
+    pub dungeon_name: String,
+    pub encounter: usize,
+    pub encounter_count: usize,
+    pub encounter_name: String,
+    pub phase: String,
+    pub time: f32,
+    pub outcome: Option<String>,
+    pub units: Vec<UnitSnap>,
+    pub hazards: Vec<HazardSnap>,
+    pub events: Vec<String>,
+    pub log: Vec<String>,
+    pub haul: Vec<(String, u32)>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PendingLootSnap {
+    pub item: u64,
+    pub name: String,
+    pub candidates: Vec<(u64, String)>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Snapshot {
+    pub tick: u64,
+    pub date: String,
+    pub hour: u32,
+    pub season: String,
+    pub guild_name: String,
+    pub storyteller: String,
+    pub gold: i64,
+    pub loot_policy: String,
+    pub members: Vec<CharSnap>,
+    pub children: Vec<CharSnap>,
+    pub fallen: Vec<FallenSnap>,
+    pub log: Vec<LogSnap>,
+    pub tide: Option<TideSnap>,
+    pub omen: Option<TideSnap>,
+    pub stockpile: Vec<(String, String, u32)>,
+    pub work_orders: Vec<(String, String, u32)>,
+    pub recipes: Vec<(String, String, String, u32)>,
+    pub dungeons: Vec<DungeonSnap>,
+    pub expedition: Option<ExpeditionSnap>,
+    pub pending_loot: Vec<PendingLootSnap>,
+    pub rivals: Vec<(String, f32, u32)>,
+    pub realm_firsts: Vec<(String, String, i64)>,
+}
+
+fn tide(content: &ContentDb, t: &crate::faith::Tide) -> TideSnap {
+    let names = |ids: &[String]| ids.iter().map(|g| content.gods[g].name.clone()).collect();
+    TideSnap { patch: t.patch, ascendant: names(&t.ascendant), waning: names(&t.waning), notes: t.notes.clone() }
+}
+
+pub fn character(world: &World, content: &ContentDb, id: CharId) -> CharSnap {
+    let c = &world.chars[id];
+    let class = &content.classes[&c.class];
+    let spec = c.spec.as_deref().and_then(|s| class.spec(s));
+    let mut relations: Vec<RelationSnap> = world
+        .relations
+        .get(&id)
+        .map(|m| {
+            m.iter()
+                .filter(|(o, r)| !r.kinds.is_empty() || r.opinion.abs() >= 15.0 && world.chars[**o].is_alive())
+                .map(|(o, r)| RelationSnap {
+                    id: o.to_u64(),
+                    name: world.chars[*o].full_name(),
+                    kinds: r.kinds.iter().map(|k| format!("{k:?}")).collect(),
+                    opinion: r.opinion,
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    relations.sort_by(|a, b| b.kinds.len().cmp(&a.kinds.len()).then(b.opinion.abs().total_cmp(&a.opinion.abs())));
+    relations.truncate(10);
+    let mut skills: Vec<SkillSnap> = c
+        .professions
+        .iter()
+        .map(|(p, s)| SkillSnap {
+            id: p.clone(),
+            name: content.professions[p].name.clone(),
+            level: s.level,
+            passion: format!("{:?}", s.passion),
+            priority: c.work_priority.get(p).copied().unwrap_or(0),
+        })
+        .collect();
+    skills.sort_by_key(|s| std::cmp::Reverse(s.level));
+    let mut thoughts: Vec<ThoughtSnap> = c
+        .thoughts
+        .iter()
+        .map(|t| ThoughtSnap {
+            label: crate::mood::thought_label(world, content, t),
+            mood: crate::character::Character::thought_mood(t, content.thought(&t.id).stack_mult),
+        })
+        .collect();
+    thoughts.sort_by(|a, b| b.mood.abs().total_cmp(&a.mood.abs()));
+    let equipment = Slot::ALL
+        .iter()
+        .filter_map(|s| c.equipment.get(s).map(|&i| (s, i)))
+        .map(|(s, i)| {
+            let it = &world.items[i];
+            ItemSnap {
+                id: i.to_u64(),
+                slot: format!("{s:?}"),
+                name: crate::items::display_name(content, it),
+                quality: format!("{:?}", it.quality),
+                durability: it.durability,
+                heirloom: it.heirloom,
+                history: it.history.clone(),
+            }
+        })
+        .collect();
+    CharSnap {
+        id: id.to_u64(),
+        name: c.name.clone(),
+        full_name: c.full_name(),
+        status: match &c.status {
+            LifeStatus::Active => "Active".into(),
+            LifeStatus::Child => "Child".into(),
+            LifeStatus::Dead { cause, .. } => format!("Dead ({cause})"),
+            LifeStatus::Departed { reason, .. } => format!("Departed ({reason})"),
+        },
+        age: crate::life::age(world, content, id),
+        class: c.class.clone(),
+        class_name: class.name.clone(),
+        level: c.level,
+        spec: c.spec.clone(),
+        spec_name: spec.map(|s| s.name.clone()),
+        role: spec.map(|s| format!("{:?}", s.role)).unwrap_or_else(|| "Unspecced".into()),
+        preferred_spec: c.preferred_spec.clone(),
+        specs: class
+            .specs
+            .iter()
+            .map(|s| SpecSnap { id: s.id.clone(), name: s.name.clone(), role: format!("{:?}", s.role) })
+            .collect(),
+        can_choose_spec: c.level >= content.balance.specs.unlock_level,
+        mood: c.mood,
+        activity: format!("{:?}", c.activity),
+        god: c.god.as_deref().map(|g| content.gods[g].name.clone()),
+        favor: c.favor,
+        traits: c.traits.iter().map(|t| content.traits[t].name.clone()).collect(),
+        thoughts,
+        needs: c.needs.iter().map(|(n, v)| (format!("{n:?}"), *v)).collect(),
+        relations,
+        equipment,
+        skills,
+        injuries: c
+            .injuries
+            .iter()
+            .map(|i| {
+                let n = &content.injuries[&i.id].name;
+                match i.days_left {
+                    Some(d) => format!("{n} ({d}d)"),
+                    None => format!("{n} (scar)"),
+                }
+            })
+            .collect(),
+        effects: c.effects.iter().map(|e| content.effects[&e.id].name.clone()).collect(),
+        vendetta: c
+            .vendetta
+            .as_ref()
+            .map(|v| format!("Avenge {} against {}", world.name(v.victim), content.enemies[&v.enemy].name)),
+        laid_up: crate::injury::is_laid_up(world, content, id),
+    }
+}
+
+fn expedition(world: &World, content: &ContentDb) -> Option<ExpeditionSnap> {
+    let e = world.expedition.as_ref()?;
+    let d = &content.dungeons[&e.spec.dungeon];
+    let b = e.battle.as_ref();
+    let units = b
+        .map(|b| {
+            b.units
+                .iter()
+                .map(|u| UnitSnap {
+                    idx: u.idx,
+                    char_id: u.char_id.map(|c| c.to_u64()),
+                    name: u.name.clone(),
+                    enemy: u.side == Side::Enemy,
+                    boss: u.boss,
+                    role: format!("{:?}", u.role),
+                    hp: u.hp,
+                    max_hp: u.max_hp,
+                    shield: u.shield,
+                    x: u.pos[0],
+                    z: u.pos[1],
+                    state: match u.state {
+                        UnitState::Fighting => "Fighting",
+                        UnitState::Downed => "Downed",
+                        UnitState::Dead => "Dead",
+                        UnitState::Fled => "Fled",
+                    }
+                    .into(),
+                    casting: u.cast.as_ref().filter(|c| !c.interrupted).and_then(|c| {
+                        u.enemy_id.as_ref().map(|eid| content.enemies[eid].abilities[c.ability].name.clone())
+                    }),
+                    cast_progress: u
+                        .cast
+                        .as_ref()
+                        .map(|c| (1.0 - (c.ends_at - b.time).max(0.0) / 3.0).clamp(0.0, 1.0))
+                        .unwrap_or(0.0),
+                    target: u.target,
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    Some(ExpeditionSnap {
+        dungeon: d.id.clone(),
+        dungeon_name: d.name.clone(),
+        encounter: e.encounter,
+        encounter_count: d.encounters.len(),
+        encounter_name: d.encounters[e.encounter].name.clone(),
+        phase: match e.phase {
+            Phase::Fighting => "Fighting",
+            Phase::Between => "Between",
+            Phase::Done => "Done",
+        }
+        .into(),
+        time: b.map(|b| b.time).unwrap_or(0.0),
+        outcome: e.outcome.map(|o| format!("{o:?}")),
+        units,
+        hazards: b
+            .map(|b| {
+                b.hazards
+                    .iter()
+                    .map(|h| HazardSnap { name: h.name.clone(), x: h.pos[0], z: h.pos[1], radius: h.radius })
+                    .collect()
+            })
+            .unwrap_or_default(),
+        events: b
+            .map(|b| b.events.iter().rev().take(14).rev().map(|ev| format!("[{:>5.1}s] {}", ev.t, ev.text)).collect())
+            .unwrap_or_default(),
+        log: e.log.clone(),
+        haul: e.haul.iter().map(|(m, n)| (content.materials[m].name.clone(), *n)).collect(),
+    })
+}
+
+/// Build a full snapshot. `log_limit` caps how many recent log entries are included.
+pub fn snapshot(world: &World, content: &ContentDb, log_limit: usize) -> Snapshot {
+    let cal = &content.balance.calendar;
+    let date = crate::calendar::date(cal, world.tick);
+    let today = world.day();
+    let members = world.ids_where(|c| c.is_active()).into_iter().map(|id| character(world, content, id)).collect();
+    let children = world
+        .ids_where(|c| c.status == LifeStatus::Child)
+        .into_iter()
+        .map(|id| character(world, content, id))
+        .collect();
+    let fallen = world
+        .chars
+        .iter()
+        .filter_map(|(id, c)| match &c.status {
+            LifeStatus::Dead { day, cause } => Some(FallenSnap {
+                id: id.to_u64(),
+                name: c.full_name(),
+                cause: cause.clone(),
+                day: *day,
+                funeral_held: c.funeral_held,
+            }),
+            _ => None,
+        })
+        .collect();
+    let log = world
+        .log
+        .iter()
+        .rev()
+        .take(log_limit)
+        .rev()
+        .map(|e| LogSnap {
+            seq: e.seq,
+            date: crate::calendar::format(cal, e.tick),
+            letter: e.letter,
+            category: format!("{:?}", e.category),
+            text: e.text.clone(),
+        })
+        .collect();
+    let dungeons = content
+        .dungeons
+        .values()
+        .map(|d| DungeonSnap {
+            id: d.id.clone(),
+            name: d.name.clone(),
+            kind: format!("{:?}", d.kind),
+            level: d.level,
+            party_min: d.party.0,
+            party_max: d.party.1,
+            desc: d.desc.clone(),
+            locked: world.lockouts.get(&d.id).is_some_and(|&day| day > today),
+            encounters: d.encounters.iter().map(|e| e.name.clone()).collect(),
+            nodes: d
+                .nodes
+                .iter()
+                .enumerate()
+                .map(|(i, (n, _))| {
+                    let nd = &content.nodes[n];
+                    let up = world.destroyed_nodes.get(&(d.id.clone(), i)).is_none_or(|&until| until <= today);
+                    (n.clone(), nd.name.clone(), content.professions[&nd.profession].name.clone(), nd.level, up)
+                })
+                .collect(),
+        })
+        .collect();
+    Snapshot {
+        tick: world.tick,
+        date: crate::calendar::format(cal, world.tick),
+        hour: date.hour,
+        season: cal.seasons[date.season].clone(),
+        guild_name: world.guild_name.clone(),
+        storyteller: content.storytellers.get(&world.story.storyteller).map(|s| s.name.clone()).unwrap_or_default(),
+        gold: world.gold,
+        loot_policy: format!("{:?}", world.loot_policy),
+        members,
+        children,
+        fallen,
+        log,
+        tide: world.tides.current.as_ref().map(|t| tide(content, t)),
+        omen: world.tides.pending.as_ref().map(|t| tide(content, t)),
+        stockpile: world
+            .stockpile
+            .iter()
+            .filter(|(_, n)| **n > 0)
+            .map(|(m, n)| (m.clone(), content.materials[m].name.clone(), *n))
+            .collect(),
+        work_orders: world
+            .work_orders
+            .iter()
+            .map(|o| {
+                let n = match o.target {
+                    crate::professions::OrderTarget::Count(n) | crate::professions::OrderTarget::UntilStock(n) => n,
+                };
+                (o.recipe.clone(), content.recipes[&o.recipe].name.clone(), n)
+            })
+            .collect(),
+        recipes: content
+            .recipes
+            .values()
+            .map(|r| (r.id.clone(), r.name.clone(), content.professions[&r.profession].name.clone(), r.level))
+            .collect(),
+        dungeons,
+        expedition: expedition(world, content),
+        pending_loot: world
+            .pending_loot
+            .iter()
+            .map(|p| PendingLootSnap {
+                item: p.item.to_u64(),
+                name: crate::items::display_name(content, &world.items[p.item]),
+                candidates: p.candidates.iter().map(|&c| (c.to_u64(), world.chars[c].name.clone())).collect(),
+            })
+            .collect(),
+        rivals: world.rivals.iter().map(|r| (r.name.clone(), r.strength, r.members)).collect(),
+        realm_firsts: world
+            .realm_firsts
+            .iter()
+            .map(|(b, (g, d))| (content.enemies[b].name.clone(), g.clone(), *d))
+            .collect(),
+    }
+}
+
+/// Opinion between two characters (for UI tooltips).
+pub fn opinion(world: &World, a: u64, b: u64) -> f32 {
+    relations::opinion(world, CharId::from_u64(a), CharId::from_u64(b))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::sim::{Command, ExpeditionCommand, NewGame, Sim};
+    use std::sync::Arc;
+
+    #[test]
+    fn snapshot_and_commands_roundtrip_through_json() {
+        let content = Arc::new(ContentDb::builtin());
+        let mut sim = Sim::new(content.clone(), &NewGame { seed: 2, level_range: (16, 18), ..Default::default() });
+        sim.run_days(3);
+        let snap = snapshot(&sim.world, &content, 50);
+        let json = serde_json::to_string(&snap).unwrap();
+        let back: Snapshot = serde_json::from_str(&json).unwrap();
+        assert_eq!(back.members.len(), snap.members.len());
+        assert!(!back.dungeons.is_empty());
+
+        // A command as the engine would send it.
+        let who = snap.members[0].id;
+        let spec = &snap.members[0].specs[0].id;
+        let cmd: Command =
+            serde_json::from_str(&format!(r#"{{"type":"SetSpec","who":{who},"spec":"{spec}"}}"#)).unwrap();
+        sim.apply(cmd).unwrap();
+
+        let party: Vec<u64> = snap.members.iter().take(5).map(|m| m.id).collect();
+        let exp = Command::StartExpedition {
+            spec: ExpeditionCommand {
+                dungeon: "ember_mines".into(),
+                party,
+                interrupter: None,
+                cooldowns_at: None,
+                gatherers: Default::default(),
+            },
+        };
+        let json = serde_json::to_string(&exp).unwrap();
+        sim.apply(serde_json::from_str(&json).unwrap()).unwrap();
+        for _ in 0..20 {
+            sim.step_expedition();
+        }
+        let s = snapshot(&sim.world, &content, 10);
+        let e = s.expedition.expect("expedition in progress");
+        assert!(e.units.iter().any(|u| u.enemy));
+    }
+}

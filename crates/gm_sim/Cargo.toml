@@ -12,5 +12,8 @@ slotmap.workspace = true
 rand.workspace = true
 rand_chacha.workspace = true
 
+[dev-dependencies]
+serde_json.workspace = true
+
 [lints]
 workspace = true

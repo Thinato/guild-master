@@ -11,6 +11,7 @@ crate-type = ["cdylib"]
 [dependencies]
 gm_sim = { path = "../gm_sim" }
 godot.workspace = true
+serde_json.workspace = true
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }

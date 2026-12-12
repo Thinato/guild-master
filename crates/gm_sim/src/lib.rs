@@ -22,6 +22,7 @@ pub mod professions;
 pub mod relations;
 pub mod rng;
 pub mod sim;
+pub mod snapshot;
 pub mod social;
 pub mod specs;
 pub mod stats;

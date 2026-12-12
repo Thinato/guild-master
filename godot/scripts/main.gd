@@ -1,0 +1,236 @@
+extends Node3D
+## Game controller: owns the GuildSim (Rust), paces time, routes UI commands, and swaps
+## between the guild hall and the dungeon view. The sim is crossed once per frame at most.
+##
+## User args (after `--`): --seed N, --storyteller ID, --smoke (run headless checks and quit),
+## --screenshot PATH (save a frame and quit), --frames N, --autoplay (start an expedition).
+
+const SPEEDS := [0.0, 1.0, 4.0, 12.0]  # in-game hours per real second
+
+var sim
+var snap := {}
+var speed := 1
+var hour_accum := 0.0
+var hall: Node3D
+var ui: CanvasLayer
+var camera: Camera3D
+var cam_target := Vector3(3, 0, 6)
+var cam_dist := 40.0
+var args := {}
+var frames := 0
+var dungeon: Node3D
+var planner: CanvasLayer
+
+
+func _ready() -> void:
+	args = _parse_args()
+	sim = GuildSim.new()
+	var err: String = sim.new_game(int(args.get("seed", "7")), args.get("storyteller", "chronicler"), "The Lantern Company")
+	if err != "":
+		push_error(err)
+	hall = preload("res://scripts/hall.gd").new()
+	add_child(hall)
+	camera = Camera3D.new()
+	camera.fov = 50
+	add_child(camera)
+	_place_camera()
+	ui = preload("res://scripts/ui.gd").new()
+	add_child(ui)
+	ui.speed_changed.connect(_set_speed)
+	ui.member_selected.connect(_select)
+	ui.command.connect(_send)
+	ui.open_expedition.connect(_open_planner)
+	_set_speed(1)
+	refresh()
+	if snap.get("members", []).size() > 0:
+		_select(int(snap["members"][0]["id"]))
+	if args.has("smoke"):
+		_smoke_test()
+
+
+func _parse_args() -> Dictionary:
+	var out := {}
+	var a := OS.get_cmdline_user_args()
+	var i := 0
+	while i < a.size():
+		var k: String = a[i].trim_prefix("--")
+		if i + 1 < a.size() and not a[i + 1].begins_with("--"):
+			out[k] = a[i + 1]
+			i += 2
+		else:
+			out[k] = "1"
+			i += 1
+	return out
+
+
+func _place_camera() -> void:
+	camera.position = cam_target + Vector3(0, cam_dist * 0.75, cam_dist * 0.66)
+	camera.look_at(cam_target, Vector3.UP)
+
+
+func _set_speed(s: int) -> void:
+	speed = s
+	ui.set_speed(s)
+
+
+func _select(id: int) -> void:
+	ui.selected_id = id
+	hall.selected_id = id
+	refresh()
+
+
+func _send(json: String) -> void:
+	var err: String = sim.send_command(json)
+	ui.show_error(err)
+	refresh()
+
+
+func refresh() -> void:
+	var parsed = JSON.parse_string(sim.snapshot_json(60))
+	if parsed is Dictionary:
+		snap = parsed
+		hall.sync(snap)
+		ui.update(snap)
+		if dungeon:
+			dungeon.sync(snap)
+
+
+func _process(delta: float) -> void:
+	frames += 1
+	if sim.in_expedition():
+		if dungeon == null:
+			_enter_dungeon()
+		dungeon.tick(delta)
+	else:
+		if dungeon != null:
+			_leave_dungeon()
+		hour_accum += delta * SPEEDS[speed]
+		var h := int(hour_accum)
+		if h > 0:
+			hour_accum -= h
+			sim.advance_hours(h)
+			refresh()
+	hall.update_positions(delta)
+	_camera_input(delta)
+	if args.has("screenshot") and frames == int(args.get("frames", "90")):
+		_screenshot(args["screenshot"])
+
+
+func _camera_input(delta: float) -> void:
+	var move := Vector3.ZERO
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+		move.z -= 1
+	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+		move.z += 1
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+		move.x -= 1
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+		move.x += 1
+	if move != Vector3.ZERO:
+		cam_target += move.normalized() * delta * cam_dist * 0.8
+		_place_camera()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			cam_dist = max(8.0, cam_dist - 2.0)
+			_place_camera()
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			cam_dist = min(70.0, cam_dist + 2.0)
+			_place_camera()
+		elif event.button_index == MOUSE_BUTTON_LEFT:
+			if dungeon:
+				dungeon.click(camera, event.position)
+			else:
+				var id: int = hall.pick(camera, event.position)
+				if id != 0:
+					_select(id)
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_SPACE:
+		if dungeon:
+			dungeon.toggle_pause()
+		else:
+			_set_speed(0 if speed != 0 else 1)
+
+
+func _open_planner() -> void:
+	if planner != null or sim.in_expedition():
+		return
+	planner = load("res://scripts/planner.gd").new()
+	planner.snap = snap
+	add_child(planner)
+	planner.start.connect(func(json: String):
+		var err: String = sim.send_command(json)
+		if err != "":
+			planner.show_error(err)
+		else:
+			planner.queue_free()
+			planner = null
+			refresh())
+	planner.closed.connect(func():
+		planner.queue_free()
+		planner = null)
+
+
+func _enter_dungeon() -> void:
+	dungeon = load("res://scripts/dungeon.gd").new()
+	dungeon.sim = sim
+	dungeon.main = self
+	add_child(dungeon)
+	hall.visible = false
+	ui.visible = false
+	cam_target = Vector3(0, 0, 0)
+	cam_dist = 26.0
+	_place_camera()
+	refresh()
+
+
+func _leave_dungeon() -> void:
+	var report: Array = dungeon.final_log
+	dungeon.queue_free()
+	dungeon = null
+	hall.visible = true
+	ui.visible = true
+	cam_target = Vector3(3, 0, 6)
+	cam_dist = 40.0
+	_place_camera()
+	refresh()
+	for line in report.slice(max(0, report.size() - 3)):
+		ui.toast(line)
+
+
+func _screenshot(path: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(path)
+	print("screenshot saved: ", path)
+	get_tree().quit()
+
+
+## Headless self-check: run the game for a while and assert the bridge works end to end.
+func _smoke_test() -> void:
+	var ok := true
+	var n_members: int = snap["members"].size()
+	print("smoke: %d members, date %s" % [n_members, snap["date"]])
+	ok = ok and n_members >= 10
+	sim.advance_hours(24 * 30)
+	refresh()
+	print("smoke: after 30 days: %s, %d log entries" % [snap["date"], snap["log"].size()])
+	ok = ok and snap["log"].size() > 0
+	# Pick a party and run an expedition to the end through the bridge.
+	var party := []
+	for m in snap["members"]:
+		if not m["laid_up"] and m["activity"] != "Sulking" and party.size() < 5:
+			party.append(int(m["id"]))
+	var err: String = sim.send_command(JSON.stringify({"type": "StartExpedition", "spec": {"dungeon": "ember_mines", "party": party}}))
+	print("smoke: start expedition -> '%s'" % err)
+	ok = ok and err == ""
+	var steps := 0
+	while sim.in_expedition() and steps < 20000:
+		sim.step_expedition(10)
+		steps += 10
+	refresh()
+	print("smoke: expedition finished after %d steps; last log: %s" % [steps, snap["log"][-1]["text"]])
+	ok = ok and not sim.in_expedition()
+	print("SMOKE %s" % ("PASS" if ok else "FAIL"))
+	get_tree().quit(0 if ok else 1)

@@ -1,7 +1,7 @@
 # Progress
 
 ## Current milestone
-M8 — Godot bridge (next)
+M9 — Expeditions in 3D (next)
 
 ## Done
 - M0: Cargo workspace (`gm_sim`, `gm_cli`, `gm_godot`), CI (fmt, clippy -D warnings, tests,
@@ -71,16 +71,31 @@ M8 — Godot bridge (next)
   extreme = quit or defect (QuitChance/loyal). `NewGame` has `storyteller`, `guild_name`.
   Placeholder `life::applicants` removed. Demo: `gm_cli story [--storyteller ID]`.
 
+- M8: `snapshot.rs` (serializable Snapshot: members/children/fallen with thoughts, needs,
+  relations, gear, skills; log; tide/omen; stockpile; work orders; dungeons + nodes;
+  expedition with battle units/hazards/events; pending loot; rivals). `gm_godot`: `GuildSim`
+  (RefCounted) with new_game, advance_hours, step_expedition, in_expedition, combat_dt,
+  send_command(json), snapshot_json, storytellers_json. `scripts/build-godot.sh` copies the
+  dylib to `godot/bin/`. Godot project `godot/`: `main.gd` (controller, time pacing, camera,
+  picking, `--smoke` headless test, `--screenshot PATH --frames N`), `hall.gd` (rooms,
+  capsule people walking to their activity's room, gravestones), `ui.gd` (top bar, speed,
+  loot policy, roster, character/guild/memorial tabs, spec buttons, funerals, log, toasts).
+  Verified: `godot --headless --path godot -- --smoke` passes; screenshot looks right.
+
 ## Next
-- M8 — Godot bridge: gdext extension (`gm_godot`), JSON command + snapshot protocol
-  (snapshot module in gm_sim: plain serializable structs with u64 ids), 3D guild hall with
-  characters walking between rooms by activity, basic UI panels (roster, character detail,
-  log/letters, speed controls). Verify with headless Godot run + screenshot.
-- M9 — Expeditions in 3D: dungeon view (step `world.expedition` via `Sim::step_expedition`),
-  pause + orders, roster/plan screens, gathering nodes. Raid boss Ashmaw (52k hp) needs
-  tuning so a geared ~level 20 raid can win.
+- M9 — Expeditions in 3D: `godot/scripts/planner.gd` (dungeon pick, party select, gatherer
+  per node, interrupter, cooldown timing, start), `godot/scripts/dungeon.gd` (arena view:
+  units + HP bars, hazards, casting bar, pause/speed, orders: click enemy = focus, pull
+  back, cooldowns; results). main.gd already `load()`s both and has `_enter_dungeon`/
+  `_leave_dungeon`. Then tune Ashmaw so a level ~18-20 raid with Emberite plate can win,
+  and make sure a death -> grieving sibling is visible in 3D (vertical slice).
+- Then PLAYING.md + final summary.
 
 ## Gotchas
+- Godot: run `godot --headless --path godot --import` after adding scripts; macOS has no
+  `timeout`, use `perl -e 'alarm 120; exec @ARGV' godot ...`. JSON numbers come back as
+  floats in GDScript: always `int(id)` before sending ids in commands.
+- GDScript: a func returning Dictionary-or-null gets inferred as null; return `{}` instead.
 - rustfmt max_width 120 (rustfmt.toml); python/sed replacements must match formatted code.
 - `godot --version` (non-headless) can hang on first macOS launch; use `godot --headless`.
 - rand 0.10: sampling methods live on `rand::RngExt` (`random_range`, `random_bool`).
