@@ -1,0 +1,16 @@
+[package]
+name = "gm_sim"
+description = "Engine-independent simulation core for Guild Master. MUST NOT depend on any engine crate."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+ron.workspace = true
+slotmap.workspace = true
+rand.workspace = true
+rand_chacha.workspace = true
+
+[lints]
+workspace = true

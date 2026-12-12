@@ -1,0 +1,12 @@
+[package]
+name = "gm_cli"
+description = "Headless demos and tools for Guild Master"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+gm_sim = { path = "../gm_sim" }
+
+[lints]
+workspace = true

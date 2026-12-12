@@ -1,0 +1,16 @@
+[package]
+name = "gm_godot"
+description = "Godot 4 bridge (gdext) for Guild Master: commands in, snapshots out"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+gm_sim = { path = "../gm_sim" }
+godot.workspace = true
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

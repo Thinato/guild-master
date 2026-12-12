@@ -1,0 +1,9 @@
+/target
+*.swp
+.DS_Store
+.omc/
+# Godot
+godot/.godot/
+godot/bin/
+godot/*.import
+*.tmp
