@@ -63,7 +63,12 @@ pub fn spawn_random(world: &mut World, content: &ContentDb, spawn: &Spawn) -> Ch
     let age = world.rng.range_i(spawn.age_range.0 as i64, spawn.age_range.1 as i64);
     let per_year = crate::calendar::days_per_year(&content.balance.calendar);
     let birth_day = world.day() - age * per_year - world.rng.range_i(0, per_year - 1);
-    let (preferred_spec, hated_spec) = crate::specs::derive_preference(content, &mut world.rng, &class, &traits, &[]);
+    let god = crate::faith::pick_god(content, &mut world.rng, &traits);
+    let faith_tags = crate::faith::god_tags(content, god.as_deref());
+    let (preferred_spec, hated_spec) =
+        crate::specs::derive_preference(content, &mut world.rng, &class, &traits, &faith_tags);
+    let (lo, hi) = content.balance.faith.start_favor;
+    let favor = if god.is_some() { world.rng.range_f(lo, hi) } else { 0.0 };
     let mut needs = BTreeMap::new();
     for n in Need::ALL {
         needs.insert(n, world.rng.range_f(0.6, 1.0));
@@ -87,7 +92,8 @@ pub fn spawn_random(world: &mut World, content: &ContentDb, spawn: &Spawn) -> Ch
         status: spawn.status.clone(),
         activity: Activity::Leisure,
         parents: Vec::new(),
-        god: None,
+        god,
+        favor,
         died_to: None,
         funeral_held: false,
     };

@@ -76,6 +76,9 @@ impl Sim {
                 ch.activity = scheduled;
             }
             crate::mood::update_needs(w, c, id);
+            if w.chars[id].activity == Activity::Pray {
+                crate::faith::deed(w, c, id, crate::content::Deed::Pray, 1.0);
+            }
             if w.chars[id].activity == Activity::Train && w.chars[id].level < c.balance.levels.training_level_cap {
                 crate::levels::grant_xp(w, c, id, c.balance.levels.training_xp_per_hour);
             }
@@ -86,6 +89,7 @@ impl Sim {
         }
         if hour == 0 {
             crate::life::daily(w, c);
+            crate::faith::daily(w, c);
         }
     }
 

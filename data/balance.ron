@@ -119,4 +119,34 @@
         starting_sibling_pairs: 2,
         funeral_grief_mult: 0.5,
     ),
+    faith: (
+        favor_min: -100.0,
+        favor_max: 100.0,
+        start_favor: (0.0, 30.0),
+        favor_decay_per_day: 0.5,
+        blessing_threshold: 40.0,
+        // Daily blessing chance at max favor (scaled linearly from the threshold).
+        blessing_chance: 0.25,
+        blessing_favor_cost: 25.0,
+        wrath_threshold: -40.0,
+        wrath_chance: 0.12,
+        crisis_threshold: -70.0,
+        conversion_chance: 0.3,
+        converted_favor: 15.0,
+        zealot_friction: 0.12,
+        same_faith_chat_bonus: 0.8,
+        faithless_chance: 0.08,
+        forgotten_dead_days: 5,
+        hoard_gold_threshold: 1000,
+        // Divine Tides: how many gods ascend / wane each season, omen lead time.
+        tide_gods_min: 1,
+        tide_gods_max: 2,
+        omen_days: 4,
+        // Unpopular gods get hungry (ascend more), popular ones complacent.
+        hunger_exponent: 1.5,
+        // Weight multiplier for gods that were in the previous Tide (keeps seasons varied).
+        repeat_damping: 0.25,
+        // Baseline worship from the wider world (NPC guilds add to this in M7).
+        world_worship: { "solmara": 30.0, "grothak": 25.0, "velith": 15.0, "morrow": 10.0, "kesh": 20.0, "ylwen": 18.0 },
+    ),
 )

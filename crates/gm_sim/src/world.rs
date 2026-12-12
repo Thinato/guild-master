@@ -41,6 +41,9 @@ pub struct World {
     pub rng: Rng,
     pub chars: SlotMap<CharId, Character>,
     pub relations: crate::relations::Graph,
+    pub tides: crate::faith::TideState,
+    /// Worship from NPC guilds and the wider world beyond the base values (rival guilds, M7).
+    pub npc_worship: std::collections::BTreeMap<String, f32>,
     pub gold: i64,
     pub log: Vec<LogEntry>,
     pub next_log_seq: u64,
@@ -55,6 +58,8 @@ impl World {
             rng: Rng::new(seed),
             chars: SlotMap::with_key(),
             relations: Default::default(),
+            tides: Default::default(),
+            npc_worship: Default::default(),
             gold: 0,
             log: Vec::new(),
             next_log_seq: 0,
@@ -153,6 +158,6 @@ impl World {
                 total += stats::sum(&def.modifiers, stat, domain) * e.power;
             }
         }
-        total
+        total + crate::faith::tide_stat(self, content, stat, domain)
     }
 }

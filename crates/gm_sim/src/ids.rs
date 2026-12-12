@@ -35,6 +35,11 @@ ids!(THOUGHTS, thought {
     RIVAL_DIED = "rival_died",
     GUILDMATE_DIED = "guildmate_died",
     ATTENDED_FUNERAL = "attended_funeral",
+    BLESSED = "blessed",
+    CURSED = "cursed",
+    CRISIS_OF_FAITH = "crisis_of_faith",
+    CONVERTED = "converted",
+    FAITH_CLASH = "faith_clash",
 });
 
 ids!(EFFECTS, effect {

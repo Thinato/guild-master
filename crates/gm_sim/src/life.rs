@@ -94,6 +94,8 @@ fn births(world: &mut World, content: &ContentDb) {
             let child = spawn_child(world, content, a, b);
             world.add_thought(content, a, th::NEW_CHILD, Some(child));
             world.add_thought(content, b, th::NEW_CHILD, Some(child));
+            crate::faith::deed(world, content, a, crate::content::Deed::Children, 1.0);
+            crate::faith::deed(world, content, b, crate::content::Deed::Children, 1.0);
             let text = format!(
                 "{} and {} welcome a child, {}, into the nursery.",
                 world.chars[a].name,
@@ -277,6 +279,7 @@ pub fn hold_funeral(world: &mut World, content: &ContentDb, dead: CharId) -> Res
         }
         if grieved {
             world.add_thought(content, m, th::ATTENDED_FUNERAL, Some(dead));
+            crate::faith::deed(world, content, m, crate::content::Deed::Funeral, 1.0);
             attendees.push(m);
         }
     }

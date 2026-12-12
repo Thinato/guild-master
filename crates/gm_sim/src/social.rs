@@ -44,14 +44,22 @@ pub fn interact(world: &mut World, content: &ContentDb, a: CharId, b: CharId) {
     let p_argue = bal.argument_base
         + bal.argument_trait_weight * world.stat(content, a, Stat::ArgumentChance, None)
         + bal.argument_dislike_weight * dislike;
-    if world.rng.chance(p_argue) {
+    let friction = crate::faith::friction(world, content, a, b);
+    if world.rng.chance(p_argue + friction) {
         argue(world, content, a, b);
+        if friction > 0.0 {
+            world.add_thought(content, a, crate::ids::thought::FAITH_CLASH, Some(b));
+            world.add_thought(content, b, crate::ids::thought::FAITH_CLASH, Some(a));
+        }
         return;
     }
+    let faith_bonus =
+        if crate::faith::same_faith(world, a, b) { content.balance.faith.same_faith_chat_bonus } else { 0.0 };
     for (x, y) in [(a, b), (b, a)] {
         let chem = relations::edge(world, x, y).chemistry;
         let warmth = world.stat(content, x, Stat::SocialWarmth, None);
         let delta = bal.chat_base
+            + faith_bonus
             + chem * bal.chemistry_weight
             + warmth * bal.warmth_weight
             + world.rng.range_f(-bal.noise, bal.noise);
@@ -69,6 +77,10 @@ fn argue(world: &mut World, content: &ContentDb, a: CharId, b: CharId) {
     change_opinion(world, content, b, a, -bal.argument_penalty);
     world.add_thought(content, a, th::HAD_ARGUMENT, Some(b));
     world.add_thought(content, b, th::HAD_ARGUMENT, Some(a));
+    if relations::kin(world, a).iter().any(|(x, _)| *x == b) {
+        crate::faith::deed(world, content, a, crate::content::Deed::KinFeud, 1.0);
+        crate::faith::deed(world, content, b, crate::content::Deed::KinFeud, 1.0);
+    }
     let hot = world.stat(content, a, Stat::ArgumentChance, None) >= 1.0;
     if hot && opinion(world, a, b) < bal.duel_opinion_threshold && world.rng.chance(bal.duel_chance) {
         duel(world, content, a, b);
@@ -86,6 +98,7 @@ pub fn duel(world: &mut World, content: &ContentDb, a: CharId, b: CharId) {
     world.add_thought(content, winner, th::WON_DUEL, Some(loser));
     world.add_thought(content, loser, th::FOUGHT_DUEL, Some(winner));
     change_opinion(world, content, loser, winner, -10.0);
+    crate::faith::deed(world, content, winner, crate::content::Deed::Duel, 1.0);
     let text = format!("{} challenged {} to a duel. {} won.", world.name(a), world.name(b), world.name(winner));
     world.log(LogCategory::Social, true, vec![a, b], text);
 }

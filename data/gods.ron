@@ -1,0 +1,66 @@
+// The starter pantheon (original, placeholder names).
+// deeds: favor gained per deed (negative = angered). blessings/wrath: effect ids (effects.ron).
+// tide_boon / tide_bane: modifiers applied world-wide while the god ascends / wanes.
+// They only modify existing mechanics, never add content.
+[
+    (
+        id: "solmara", name: "Solmara", title: "the Dawn Flame",
+        domains: [Fire, Holy], spec_tags: ["healer", "holy", "fire", "protective"], worship_weight: 1.2,
+        deeds: { Heal: 0.4, KillUndead: 1.5, Pray: 1.2, Necromancy: -6.0, LeaveWounded: -5.0 },
+        blessings: ["solmara_radiance", "second_wind"],
+        wrath: ["solmara_scorn"],
+        tide_boon: [(stat: Damage, value: 0.20, domain: Some(Fire)), (stat: Healing, value: 0.15)],
+        tide_bane: [(stat: Damage, value: -0.15, domain: Some(Fire)), (stat: Healing, value: -0.10)],
+        omen: "The dawn burns hot and early; healers wake with warm hands.",
+    ),
+    (
+        id: "grothak", name: "Grothak", title: "the Iron Hunger",
+        domains: [Physical], spec_tags: ["aggressive", "frontline", "physical"], worship_weight: 1.0,
+        deeds: { Kill: 0.3, KillBoss: 3.0, Duel: 3.0, ChargeFirst: 1.5, Pray: 0.6, Retreat: -4.0, RestDay: -1.0, Work("blacksmithing"): 0.2 },
+        blessings: ["grothak_rage", "grothak_sunder"],
+        wrath: ["grothak_contempt"],
+        tide_boon: [(stat: Damage, value: 0.15, domain: Some(Physical)), (stat: CritChance, value: 0.05)],
+        tide_bane: [(stat: Damage, value: -0.12, domain: Some(Physical))],
+        omen: "Anvils ring by themselves at night. Steel hungers.",
+    ),
+    (
+        id: "velith", name: "Velith", title: "the Quiet Tide",
+        domains: [Frost], spec_tags: ["patient", "frost", "healer"], worship_weight: 0.9,
+        deeds: { RestDay: 2.0, Pray: 1.2, Work("fishing"): 0.4, Rash: -3.0, Waste: -2.0 },
+        blessings: ["velith_stillness", "velith_undertow"],
+        wrath: ["velith_chill"],
+        tide_boon: [(stat: Damage, value: 0.20, domain: Some(Frost)), (stat: Haste, value: 0.10)],
+        tide_bane: [(stat: Damage, value: -0.15, domain: Some(Frost)), (stat: Haste, value: -0.05)],
+        omen: "The tides pull back further than anyone remembers.",
+    ),
+    (
+        id: "morrow", name: "Morrow", title: "Lantern of the Dead",
+        domains: [Shadow], spec_tags: ["shadow", "support", "protective"], worship_weight: 0.8,
+        deeds: { Funeral: 4.0, Memorial: 2.0, Pray: 1.0, Desecrate: -8.0, ForgottenDead: -1.5 },
+        blessings: ["morrow_reprieve", "morrow_whispers"],
+        wrath: ["morrow_haunting"],
+        tide_boon: [(stat: Damage, value: 0.20, domain: Some(Shadow)), (stat: MistakeChance, value: -0.03)],
+        tide_bane: [(stat: Damage, value: -0.15, domain: Some(Shadow))],
+        omen: "Lanterns in the memorial hall gutter without wind.",
+    ),
+    (
+        id: "kesh", name: "Kesh", title: "the Coin-Eyed",
+        domains: [Arcane], spec_tags: ["ranged", "patient"], worship_weight: 1.0,
+        deeds: { HoardGold: 0.5, Trade: 1.5, Pray: 0.8, GiveLoot: -2.5 },
+        blessings: ["kesh_fortune"],
+        wrath: ["kesh_ruin"],
+        tide_boon: [(stat: CritChance, value: 0.06), (stat: LootLuck, value: 0.25), (stat: Damage, value: 0.15, domain: Some(Arcane))],
+        tide_bane: [(stat: CritChance, value: -0.04), (stat: LootLuck, value: -0.15)],
+        omen: "Coins land on their edge. Merchants grin too wide.",
+    ),
+    (
+        id: "ylwen", name: "Ylwen", title: "the Green Mother",
+        domains: [Nature], spec_tags: ["nature", "healer"], worship_weight: 1.0,
+        deeds: { Children: 4.0, KinHarmony: 0.5, Pray: 1.0, Work("herbalism"): 0.4, Work("cooking"): 0.3, KinFeud: -3.0, Waste: -2.0 },
+        blessings: ["ylwen_bloom"],
+        wrath: ["ylwen_wither"],
+        tide_boon: [(stat: Damage, value: 0.20, domain: Some(Nature)), (stat: Healing, value: 0.10)],
+        tide_bane: [(stat: Damage, value: -0.15, domain: Some(Nature))],
+        omen: "Seeds sprout on the hall's stone floor overnight.",
+    ),
+]

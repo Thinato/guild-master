@@ -79,6 +79,8 @@ pub struct Character {
     pub activity: Activity,
     pub parents: Vec<CharId>,
     pub god: Option<String>,
+    /// Favor with their god, -100..100.
+    pub favor: f32,
     /// Boss or faction that killed them (vengeance for their kin).
     pub died_to: Option<String>,
     pub funeral_held: bool,

@@ -43,4 +43,10 @@
     (id: "rival_died", label: "My rival {other} died (mixed feelings)", mood: -1.0, days: 5.0),
     (id: "guildmate_died", label: "Guildmate {other} died", mood: -5.0, days: 10.0),
     (id: "attended_funeral", label: "Said goodbye to {other}", mood: 3.0, days: 7.0),
+    // Faith
+    (id: "blessed", label: "Blessed by my god", mood: 6.0, days: 5.0),
+    (id: "cursed", label: "My god is angry with me", mood: -7.0, days: 5.0),
+    (id: "crisis_of_faith", label: "Crisis of faith", mood: -10.0, days: 10.0),
+    (id: "converted", label: "Found a new god", mood: 5.0, days: 10.0),
+    (id: "faith_clash", label: "Clashed with {other} over faith", mood: -3.0, days: 3.0, stack_limit: 3, stack_mult: 0.5),
 ]

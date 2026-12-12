@@ -85,6 +85,79 @@ pub struct Balance {
     pub specs: SpecBalance,
     pub social: SocialBalance,
     pub life: LifeBalance,
+    pub faith: FaithBalance,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FaithBalance {
+    pub favor_min: f32,
+    pub favor_max: f32,
+    pub start_favor: (f32, f32),
+    pub favor_decay_per_day: f32,
+    pub blessing_threshold: f32,
+    pub blessing_chance: f32,
+    pub blessing_favor_cost: f32,
+    pub wrath_threshold: f32,
+    pub wrath_chance: f32,
+    pub crisis_threshold: f32,
+    pub conversion_chance: f32,
+    pub converted_favor: f32,
+    pub zealot_friction: f32,
+    pub same_faith_chat_bonus: f32,
+    pub faithless_chance: f32,
+    pub forgotten_dead_days: i64,
+    pub hoard_gold_threshold: i64,
+    pub tide_gods_min: usize,
+    pub tide_gods_max: usize,
+    pub omen_days: u32,
+    pub hunger_exponent: f32,
+    pub repeat_damping: f32,
+    pub world_worship: BTreeMap<String, f32>,
+}
+
+/// Things characters do that gods care about.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub enum Deed {
+    Heal,
+    Kill,
+    KillBoss,
+    KillUndead,
+    Duel,
+    ChargeFirst,
+    Retreat,
+    LeaveWounded,
+    Necromancy,
+    Pray,
+    RestDay,
+    Rash,
+    Waste,
+    Funeral,
+    Memorial,
+    Desecrate,
+    ForgottenDead,
+    HoardGold,
+    Trade,
+    GiveLoot,
+    Children,
+    KinHarmony,
+    KinFeud,
+    Work(String),
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GodDef {
+    pub id: String,
+    pub name: String,
+    pub title: String,
+    pub domains: Vec<crate::stats::Domain>,
+    pub spec_tags: Vec<String>,
+    pub worship_weight: f32,
+    pub deeds: BTreeMap<Deed, f32>,
+    pub blessings: Vec<String>,
+    pub wrath: Vec<String>,
+    pub tide_boon: Vec<Modifier>,
+    pub tide_bane: Vec<Modifier>,
+    pub omen: String,
 }
 
 /// What `b` is to `a` on the relationship edge (a, b).
@@ -295,6 +368,7 @@ pub struct ContentDb {
     pub traits: BTreeMap<String, TraitDef>,
     pub thoughts: BTreeMap<String, ThoughtDef>,
     pub effects: BTreeMap<String, EffectDef>,
+    pub gods: BTreeMap<String, GodDef>,
     pub names: NameLists,
 }
 
@@ -311,7 +385,7 @@ macro_rules! content_files {
         }
     };
 }
-content_files!("balance.ron", "classes.ron", "traits.ron", "thoughts.ron", "effects.ron", "names.ron",);
+content_files!("balance.ron", "classes.ron", "traits.ron", "thoughts.ron", "effects.ron", "gods.ron", "names.ron");
 
 trait HasId {
     fn id(&self) -> &str;
@@ -319,7 +393,7 @@ trait HasId {
 macro_rules! has_id {
     ($($t:ty),*) => { $(impl HasId for $t { fn id(&self) -> &str { &self.id } })* };
 }
-has_id!(ClassDef, TraitDef, ThoughtDef, EffectDef);
+has_id!(ClassDef, TraitDef, ThoughtDef, EffectDef, GodDef);
 
 fn parse<T: for<'de> Deserialize<'de>>(file: &str, src: &str) -> Result<T, String> {
     ron::from_str(src).map_err(|e| format!("{file}: {e}"))
@@ -357,6 +431,7 @@ impl ContentDb {
             traits: index("traits.ron", parse("traits.ron", &read("traits.ron")?)?)?,
             thoughts: index("thoughts.ron", parse("thoughts.ron", &read("thoughts.ron")?)?)?,
             effects: index("effects.ron", parse("effects.ron", &read("effects.ron")?)?)?,
+            gods: index("gods.ron", parse("gods.ron", &read("gods.ron")?)?)?,
             names: parse("names.ron", &read("names.ron")?)?,
         };
         db.validate()?;
@@ -391,6 +466,21 @@ impl ContentDb {
                 if !self.traits.contains_key(c) {
                     errs.push(format!("trait '{}' conflicts with unknown trait '{c}'", t.id));
                 }
+            }
+        }
+        for g in self.gods.values() {
+            for e in g.blessings.iter().chain(&g.wrath) {
+                if !self.effects.contains_key(e) {
+                    errs.push(format!("god '{}' references unknown effect '{e}'", g.id));
+                }
+            }
+            if g.blessings.is_empty() || g.wrath.is_empty() {
+                errs.push(format!("god '{}' needs at least one blessing and one wrath", g.id));
+            }
+        }
+        for g in self.balance.faith.world_worship.keys() {
+            if !self.gods.contains_key(g) {
+                errs.push(format!("balance.faith.world_worship names unknown god '{g}'"));
             }
         }
         for c in self.classes.values() {

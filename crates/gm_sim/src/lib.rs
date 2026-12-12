@@ -7,6 +7,7 @@
 pub mod calendar;
 pub mod character;
 pub mod content;
+pub mod faith;
 pub mod generate;
 pub mod ids;
 pub mod levels;

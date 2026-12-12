@@ -1,7 +1,7 @@
 # Progress
 
 ## Current milestone
-M3 — Faith (next)
+M4 — Combat (next)
 
 ## Done
 - M0: Cargo workspace (`gm_sim`, `gm_cli`, `gm_godot`), CI (fmt, clippy -D warnings, tests,
@@ -20,11 +20,17 @@ M3 — Faith (next)
   grief by tie, funerals soften grief, applicants incl. siblings of members).
   Demo: `cargo run --release -p gm_cli -- soak`. Test: `tests/soak.rs` (3 seeds x 10 years).
 
+- M3: `data/gods.ron` (6 gods: deeds, blessings, wrath, tide boon/bane), `faith.rs`: favor +
+  deeds (pray, duel, funeral, children, kin feud, hoard gold, forgotten dead), daily blessing /
+  wrath / crisis -> conversion, zealot faith friction + same-faith chat bonus, Divine Tides
+  chosen by worship (hungry vs complacent gods, repeat damping), omens as patch notes N days
+  ahead, tide modifiers applied in `World::stat`. Demo: `gm_cli faith`.
+
 ## Next
-- M3 — Faith: pantheon from data, favor, deeds, blessings, wrath, Divine Tides + omens.
-  Hook points to add: faith friction in `social::interact` argument chance, duel deed,
-  `life::kill` -> Morrow/vengeance, `life::hold_funeral` -> Morrow favor.
-- M4 must make duels injure the loser (`social::duel`).
+- M4 — Combat: headless real-time party vs scripted boss, gambit priority rules, injuries,
+  wipes, deaths (uses `life::kill` with killer for vengeance; CheatDeath stat from Morrow's
+  Reprieve must save a life once). Also: duels should injure the loser (`social::duel`).
+  Combat deeds: Heal, Kill, KillBoss, KillUndead, ChargeFirst, Retreat, LeaveWounded.
 
 ## Gotchas
 - rustfmt max_width 120 (rustfmt.toml); python/sed replacements must match formatted code.
