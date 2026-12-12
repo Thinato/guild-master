@@ -36,10 +36,7 @@ fn situational(content: &ContentDb, c: &Character) -> Vec<&'static str> {
             if c.hated_spec.as_ref() == Some(spec) {
                 out.push(th::HATED_SPEC);
             }
-            if c.traits
-                .iter()
-                .any(|t| content.trait_has_flag(t, crate::content::TraitFlag::NeverAcceptsSpec))
-            {
+            if c.traits.iter().any(|t| content.trait_has_flag(t, crate::content::TraitFlag::NeverAcceptsSpec)) {
                 out.push(th::RESENT_SPEC);
             }
         }
@@ -68,23 +65,13 @@ pub fn refresh(world: &mut World, content: &ContentDb, who: CharId) {
     add.extend(situational(content, c).into_iter().map(String::from));
     for id in add {
         let def = content.thought(&id);
-        c.thoughts.push(Thought {
-            id,
-            other: None,
-            mood: def.mood,
-            stacks: 1,
-            expires: None,
-        });
+        c.thoughts.push(Thought { id, other: None, mood: def.mood, stacks: 1, expires: None });
     }
     c.mood = compute_mood(content, c);
 }
 
 pub fn compute_mood(content: &ContentDb, c: &Character) -> f32 {
-    let sum: f32 = c
-        .thoughts
-        .iter()
-        .map(|t| Character::thought_mood(t, content.thought(&t.id).stack_mult))
-        .sum();
+    let sum: f32 = c.thoughts.iter().map(|t| Character::thought_mood(t, content.thought(&t.id).stack_mult)).sum();
     (content.balance.mood.baseline + sum).clamp(0.0, 100.0)
 }
 
@@ -128,19 +115,10 @@ mod tests {
         let id = generate::spawn_random(&mut w, &content, &generate::Spawn::adult(5));
         w.add_thought(&content, id, th::FORCED_WRONG_SPEC, None);
         w.add_thought(&content, id, th::FORCED_WRONG_SPEC, None);
-        let t = w.chars[id]
-            .thoughts
-            .iter()
-            .find(|t| t.id == th::FORCED_WRONG_SPEC)
-            .unwrap();
+        let t = w.chars[id].thoughts.iter().find(|t| t.id == th::FORCED_WRONG_SPEC).unwrap();
         assert_eq!(t.stacks, 2);
         w.tick += 31 * 24;
         refresh(&mut w, &content, id);
-        assert!(
-            !w.chars[id]
-                .thoughts
-                .iter()
-                .any(|t| t.id == th::FORCED_WRONG_SPEC)
-        );
+        assert!(!w.chars[id].thoughts.iter().any(|t| t.id == th::FORCED_WRONG_SPEC));
     }
 }

@@ -71,4 +71,52 @@
         random_weight: 1.0,
         hate_threshold: -1.5,
     ),
+    social: (
+        // Chance per Socialize hour that a character starts an interaction.
+        interaction_chance: 0.5,
+        chemistry_weight: 2.0,
+        warmth_weight: 1.5,
+        chat_base: 0.6,
+        noise: 1.5,
+        argument_base: 0.04,
+        // ArgumentChance stat adds this much argument probability per point.
+        argument_trait_weight: 0.08,
+        // Extra argument chance per point of negative opinion (opinion/100).
+        argument_dislike_weight: 0.15,
+        argument_penalty: 6.0,
+        duel_opinion_threshold: -30.0,
+        duel_chance: 0.35,
+        mock_chance: 0.25,
+        mock_penalty: 8.0,
+        friend_threshold: 40.0,
+        rival_threshold: -40.0,
+        hysteresis: 10.0,
+        // Opinions drift toward their base value (kin base or 0) by this many points a day.
+        drift_per_day: 0.06,
+        kin_base: { Parent: 35.0, Child: 40.0, Sibling: 25.0, Partner: 50.0 },
+        romance_threshold: 45.0,
+        romance_chance_per_day: 0.03,
+        favorite_partner_min: 30.0,
+        avoid_partner_max: -15.0,
+    ),
+    life: (
+        adult_age: 16,
+        fertile_min: 18,
+        fertile_max: 45,
+        birth_chance_per_day: 0.003,
+        max_children: 3,
+        old_age_start: 50,
+        // Daily death chance at old_age_start, multiplied by growth for each year beyond.
+        old_age_death_base: 0.0002,
+        old_age_death_growth: 1.25,
+        accident_death_chance_per_day: 0.00015,
+        trait_inherit_chance: 0.35,
+        class_inherit_chance: 0.5,
+        // Placeholder recruitment until the storyteller (M7) sends applicants.
+        guild_target_size: 12,
+        applicant_chance_per_day: 0.02,
+        applicant_relative_chance: 0.3,
+        starting_sibling_pairs: 2,
+        funeral_grief_mult: 0.5,
+    ),
 )

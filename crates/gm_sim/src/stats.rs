@@ -64,15 +64,8 @@ impl Modifier {
     }
 }
 
-pub fn sum<'a>(
-    mods: impl IntoIterator<Item = &'a Modifier>,
-    stat: Stat,
-    domain: Option<Domain>,
-) -> f32 {
-    mods.into_iter()
-        .filter(|m| m.applies(stat, domain))
-        .map(|m| m.value)
-        .sum()
+pub fn sum<'a>(mods: impl IntoIterator<Item = &'a Modifier>, stat: Stat, domain: Option<Domain>) -> f32 {
+    mods.into_iter().filter(|m| m.applies(stat, domain)).map(|m| m.value).sum()
 }
 
 #[cfg(test)]
@@ -82,21 +75,9 @@ mod tests {
     #[test]
     fn domain_filtering() {
         let mods = [
-            Modifier {
-                stat: Stat::Damage,
-                value: 0.1,
-                domain: None,
-            },
-            Modifier {
-                stat: Stat::Damage,
-                value: 0.2,
-                domain: Some(Domain::Fire),
-            },
-            Modifier {
-                stat: Stat::Healing,
-                value: 0.5,
-                domain: None,
-            },
+            Modifier { stat: Stat::Damage, value: 0.1, domain: None },
+            Modifier { stat: Stat::Damage, value: 0.2, domain: Some(Domain::Fire) },
+            Modifier { stat: Stat::Healing, value: 0.5, domain: None },
         ];
         assert!((sum(&mods, Stat::Damage, Some(Domain::Fire)) - 0.3).abs() < 1e-6);
         assert!((sum(&mods, Stat::Damage, Some(Domain::Frost)) - 0.1).abs() < 1e-6);

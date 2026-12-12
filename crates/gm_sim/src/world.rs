@@ -40,6 +40,7 @@ pub struct World {
     pub tick: u64,
     pub rng: Rng,
     pub chars: SlotMap<CharId, Character>,
+    pub relations: crate::relations::Graph,
     pub gold: i64,
     pub log: Vec<LogEntry>,
     pub next_log_seq: u64,
@@ -53,6 +54,7 @@ impl World {
             tick: 0,
             rng: Rng::new(seed),
             chars: SlotMap::with_key(),
+            relations: Default::default(),
             gold: 0,
             log: Vec::new(),
             next_log_seq: 0,
@@ -65,31 +67,17 @@ impl World {
     }
 
     pub fn log(&mut self, category: LogCategory, letter: bool, chars: Vec<CharId>, text: String) {
-        self.log.push(LogEntry {
-            seq: self.next_log_seq,
-            tick: self.tick,
-            letter,
-            category,
-            text,
-            chars,
-        });
+        self.log.push(LogEntry { seq: self.next_log_seq, tick: self.tick, letter, category, text, chars });
         self.next_log_seq += 1;
     }
 
     pub fn name(&self, id: CharId) -> String {
-        self.chars
-            .get(id)
-            .map(|c| c.name.clone())
-            .unwrap_or_else(|| "someone".into())
+        self.chars.get(id).map(|c| c.name.clone()).unwrap_or_else(|| "someone".into())
     }
 
     /// Ids in deterministic (slot) order, filtered.
     pub fn ids_where(&self, f: impl Fn(&Character) -> bool) -> Vec<CharId> {
-        self.chars
-            .iter()
-            .filter(|(_, c)| f(c))
-            .map(|(id, _)| id)
-            .collect()
+        self.chars.iter().filter(|(_, c)| f(c)).map(|(id, _)| id).collect()
     }
 
     pub fn active_ids(&self) -> Vec<CharId> {
@@ -111,37 +99,17 @@ impl World {
             return;
         };
         let duration = (def.days * 24.0) as u64;
-        let expires = if def.days > 0.0 {
-            Some(now + duration.max(1))
-        } else {
-            None
-        };
-        if let Some(t) = c
-            .thoughts
-            .iter_mut()
-            .find(|t| t.id == id && t.other == other)
-        {
+        let expires = if def.days > 0.0 { Some(now + duration.max(1)) } else { None };
+        if let Some(t) = c.thoughts.iter_mut().find(|t| t.id == id && t.other == other) {
             t.stacks = (t.stacks + 1).min(def.stack_limit);
             t.expires = expires;
             t.mood = def.mood * scale;
             return;
         }
-        c.thoughts.push(Thought {
-            id: id.to_string(),
-            other,
-            mood: def.mood * scale,
-            stacks: 1,
-            expires,
-        });
+        c.thoughts.push(Thought { id: id.to_string(), other, mood: def.mood * scale, stacks: 1, expires });
     }
 
-    pub fn add_thought(
-        &mut self,
-        content: &ContentDb,
-        who: CharId,
-        id: &str,
-        other: Option<CharId>,
-    ) {
+    pub fn add_thought(&mut self, content: &ContentDb, who: CharId, id: &str, other: Option<CharId>) {
         self.add_thought_scaled(content, who, id, other, 1.0);
     }
 
@@ -156,42 +124,21 @@ impl World {
     ) {
         self.add_thought(content, who, id, other);
         let now = self.tick;
-        if let Some(t) = self.chars[who]
-            .thoughts
-            .iter_mut()
-            .find(|t| t.id == id && t.other == other)
-        {
+        if let Some(t) = self.chars[who].thoughts.iter_mut().find(|t| t.id == id && t.other == other) {
             t.expires = Some(now + (days * 24.0).max(1.0) as u64);
         }
     }
 
-    pub fn add_effect(
-        &mut self,
-        content: &ContentDb,
-        who: CharId,
-        id: &str,
-        days: Option<f32>,
-        power: f32,
-    ) {
+    pub fn add_effect(&mut self, content: &ContentDb, who: CharId, id: &str, days: Option<f32>, power: f32) {
         let def = &content.effects[id];
         let expires = self.tick + (days.unwrap_or(def.days) * 24.0).max(1.0) as u64;
         let c = &mut self.chars[who];
         c.effects.retain(|e| e.id != id);
-        c.effects.push(ActiveEffect {
-            id: id.to_string(),
-            expires,
-            power,
-        });
+        c.effects.push(ActiveEffect { id: id.to_string(), expires, power });
     }
 
     /// Total modifier for a character's stat from every source (traits, effects, ...).
-    pub fn stat(
-        &self,
-        content: &ContentDb,
-        who: CharId,
-        stat: Stat,
-        domain: Option<Domain>,
-    ) -> f32 {
+    pub fn stat(&self, content: &ContentDb, who: CharId, stat: Stat, domain: Option<Domain>) -> f32 {
         let Some(c) = self.chars.get(who) else {
             return 0.0;
         };

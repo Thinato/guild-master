@@ -1,23 +1,42 @@
 //! Content ids the code refers to directly. `ContentDb::validate` checks they all exist.
 
-pub mod thought {
-    pub const LEVELED_UP: &str = "leveled_up";
-    pub const PLAYING_MY_CALLING: &str = "playing_my_calling";
-    pub const FORCED_WRONG_SPEC: &str = "forced_wrong_spec";
-    pub const RESENT_SPEC: &str = "resent_spec";
-    pub const HATED_SPEC: &str = "hated_spec";
+macro_rules! ids {
+    ($list:ident, $module:ident { $($name:ident = $val:literal),* $(,)? }) => {
+    pub mod $module {
+        $(pub const $name: &str = $val;)*
+    }
+    pub const $list: &[&str] = &[$($module::$name),*];
+    };
 }
 
-pub mod effect {
-    pub const HALF_HEARTED: &str = "half_hearted";
-}
+ids!(THOUGHTS, thought {
+    LEVELED_UP = "leveled_up",
+    PLAYING_MY_CALLING = "playing_my_calling",
+    FORCED_WRONG_SPEC = "forced_wrong_spec",
+    RESENT_SPEC = "resent_spec",
+    HATED_SPEC = "hated_spec",
+    HAD_ARGUMENT = "had_argument",
+    NICE_CHAT = "nice_chat",
+    MOCKED = "mocked",
+    FOUGHT_DUEL = "fought_duel",
+    WON_DUEL = "won_duel",
+    NEW_FRIEND = "new_friend",
+    NEW_RIVAL = "new_rival",
+    NEW_PARTNER = "new_partner",
+    NEW_CHILD = "new_child",
+    CAME_OF_AGE = "came_of_age",
+    GROUPED_WITH_FAVORITE = "grouped_with_favorite",
+    STUCK_WITH = "stuck_with",
+    CHILD_DIED = "child_died",
+    PARTNER_DIED = "partner_died",
+    PARENT_DIED = "parent_died",
+    SIBLING_DIED = "sibling_died",
+    FRIEND_DIED = "friend_died",
+    RIVAL_DIED = "rival_died",
+    GUILDMATE_DIED = "guildmate_died",
+    ATTENDED_FUNERAL = "attended_funeral",
+});
 
-pub const THOUGHTS: &[&str] = &[
-    thought::LEVELED_UP,
-    thought::PLAYING_MY_CALLING,
-    thought::FORCED_WRONG_SPEC,
-    thought::RESENT_SPEC,
-    thought::HATED_SPEC,
-];
-
-pub const EFFECTS: &[&str] = &[effect::HALF_HEARTED];
+ids!(EFFECTS, effect {
+    HALF_HEARTED = "half_hearted",
+});

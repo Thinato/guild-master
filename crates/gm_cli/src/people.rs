@@ -6,36 +6,19 @@ use crate::Args;
 
 pub fn mood_demo(args: &Args) {
     let days = if args.days == 0 { 30 } else { args.days };
-    let mut sim = Sim::new(
-        crate::content(args),
-        &NewGame {
-            seed: args.seed,
-            ..Default::default()
-        },
-    );
+    let mut sim = Sim::new(crate::content(args), &NewGame { seed: args.seed, ..Default::default() });
     let content = sim.content.clone();
-    println!(
-        "== Guild Master: {days} days of guild life (seed {}) ==\n",
-        args.seed
-    );
+    println!("== Guild Master: {days} days of guild life (seed {}) ==\n", args.seed);
     for (_, c) in &sim.world.chars {
         let class = &content.classes[&c.class];
-        let traits: Vec<&str> = c
-            .traits
-            .iter()
-            .map(|t| content.traits[t].name.as_str())
-            .collect();
+        let traits: Vec<&str> = c.traits.iter().map(|t| content.traits[t].name.as_str()).collect();
         println!(
             "  {:<22} lvl {:>2} {:<12} traits: {:<34} prefers: {}{}",
             c.full_name(),
             c.level,
             class.name,
             traits.join(", "),
-            c.preferred_spec
-                .as_deref()
-                .and_then(|s| class.spec(s))
-                .map(|s| s.name.as_str())
-                .unwrap_or("-"),
+            c.preferred_spec.as_deref().and_then(|s| class.spec(s)).map(|s| s.name.as_str()).unwrap_or("-"),
             c.hated_spec
                 .as_deref()
                 .and_then(|s| class.spec(s))
@@ -53,23 +36,9 @@ pub fn mood_demo(args: &Args) {
         }
         let class = &content.classes[&c.class];
         let pref = c.preferred_spec.clone().unwrap_or_default();
-        let spec = if honor {
-            pref
-        } else {
-            class
-                .specs
-                .iter()
-                .find(|s| s.id != pref)
-                .unwrap()
-                .id
-                .clone()
-        };
+        let spec = if honor { pref } else { class.specs.iter().find(|s| s.id != pref).unwrap().id.clone() };
         honor = !honor;
-        sim.apply(Command::SetSpec {
-            who: id.to_u64(),
-            spec,
-        })
-        .expect("spec");
+        sim.apply(Command::SetSpec { who: id.to_u64(), spec }).expect("spec");
     }
     sim.world.auto_spec = true;
 
@@ -99,12 +68,7 @@ pub fn mood_demo(args: &Args) {
                         )
                     })
                     .collect();
-                println!(
-                    "  {:<22} mood {:>5.1}  {}",
-                    c.full_name(),
-                    c.mood,
-                    thoughts.join("; ")
-                );
+                println!("  {:<22} mood {:>5.1}  {}", c.full_name(), c.mood, thoughts.join("; "));
             }
             println!();
         }

@@ -20,7 +20,7 @@ impl Spawn {
     pub fn adult(level: u32) -> Spawn {
         Spawn {
             level_range: (level, level),
-            age_range: (18, 40),
+            age_range: (18, 48),
             family_name: None,
             class: None,
             status: LifeStatus::Active,
@@ -38,11 +38,7 @@ pub fn random_traits(world: &mut World, content: &ContentDb) -> Vec<String> {
         }
         let t = all[world.rng.index(all.len())];
         let def = &content.traits[t];
-        if out.contains(t)
-            || out
-                .iter()
-                .any(|o| def.conflicts.contains(o) || content.traits[o].conflicts.contains(t))
-        {
+        if out.contains(t) || out.iter().any(|o| def.conflicts.contains(o) || content.traits[o].conflicts.contains(t)) {
             continue;
         }
         out.push(t.clone());
@@ -58,33 +54,16 @@ pub fn random_class(world: &mut World, content: &ContentDb) -> String {
 }
 
 pub fn spawn_random(world: &mut World, content: &ContentDb, spawn: &Spawn) -> CharId {
-    let name = world
-        .rng
-        .pick(&content.names.first)
-        .cloned()
-        .unwrap_or_default();
-    let family_name = spawn.family_name.clone().unwrap_or_else(|| {
-        world
-            .rng
-            .pick(&content.names.family)
-            .cloned()
-            .unwrap_or_default()
-    });
-    let class = spawn
-        .class
-        .clone()
-        .unwrap_or_else(|| random_class(world, content));
+    let name = world.rng.pick(&content.names.first).cloned().unwrap_or_default();
+    let family_name =
+        spawn.family_name.clone().unwrap_or_else(|| world.rng.pick(&content.names.family).cloned().unwrap_or_default());
+    let class = spawn.class.clone().unwrap_or_else(|| random_class(world, content));
     let traits = random_traits(world, content);
-    let level = world
-        .rng
-        .range_i(spawn.level_range.0 as i64, spawn.level_range.1 as i64) as u32;
-    let age = world
-        .rng
-        .range_i(spawn.age_range.0 as i64, spawn.age_range.1 as i64);
+    let level = world.rng.range_i(spawn.level_range.0 as i64, spawn.level_range.1 as i64) as u32;
+    let age = world.rng.range_i(spawn.age_range.0 as i64, spawn.age_range.1 as i64);
     let per_year = crate::calendar::days_per_year(&content.balance.calendar);
     let birth_day = world.day() - age * per_year - world.rng.range_i(0, per_year - 1);
-    let (preferred_spec, hated_spec) =
-        crate::specs::derive_preference(content, &mut world.rng, &class, &traits, &[]);
+    let (preferred_spec, hated_spec) = crate::specs::derive_preference(content, &mut world.rng, &class, &traits, &[]);
     let mut needs = BTreeMap::new();
     for n in Need::ALL {
         needs.insert(n, world.rng.range_f(0.6, 1.0));
@@ -107,6 +86,10 @@ pub fn spawn_random(world: &mut World, content: &ContentDb, spawn: &Spawn) -> Ch
         mood: content.balance.mood.baseline,
         status: spawn.status.clone(),
         activity: Activity::Leisure,
+        parents: Vec::new(),
+        god: None,
+        died_to: None,
+        funeral_held: false,
     };
     world.chars.insert(c)
 }

@@ -19,12 +19,7 @@ pub struct NewGame {
 
 impl Default for NewGame {
     fn default() -> Self {
-        NewGame {
-            seed: 1,
-            guild_size: 12,
-            level_range: (6, 14),
-            starting_gold: 500,
-        }
+        NewGame { seed: 1, guild_size: 12, level_range: (6, 14), starting_gold: 500 }
     }
 }
 
@@ -33,6 +28,7 @@ impl Default for NewGame {
 #[serde(tag = "type")]
 pub enum Command {
     SetSpec { who: u64, spec: String },
+    HoldFuneral { who: u64 },
 }
 
 pub struct Sim {
@@ -44,12 +40,14 @@ impl Sim {
     pub fn new(content: Arc<ContentDb>, opts: &NewGame) -> Sim {
         let mut world = World::new(opts.seed);
         world.gold = opts.starting_gold;
-        let spawn = Spawn {
-            level_range: opts.level_range,
-            ..Spawn::adult(1)
-        };
-        for _ in 0..opts.guild_size {
+        let spawn = Spawn { level_range: opts.level_range, ..Spawn::adult(1) };
+        let pairs = content.balance.life.starting_sibling_pairs.min(opts.guild_size / 2);
+        for _ in 0..opts.guild_size - pairs {
             generate::spawn_random(&mut world, &content, &spawn);
+        }
+        for i in 0..pairs {
+            let of = world.active_ids()[i * 3];
+            crate::life::spawn_sibling(&mut world, &content, of, opts.level_range);
         }
         let mut sim = Sim { content, world };
         for id in sim.world.active_ids() {
@@ -61,9 +59,8 @@ impl Sim {
     pub fn apply(&mut self, cmd: Command) -> Result<(), String> {
         let (w, c) = (&mut self.world, &*self.content);
         match cmd {
-            Command::SetSpec { who, spec } => {
-                crate::specs::set_spec(w, c, CharId::from_u64(who), &spec, true)
-            }
+            Command::SetSpec { who, spec } => crate::specs::set_spec(w, c, CharId::from_u64(who), &spec, true),
+            Command::HoldFuneral { who } => crate::life::hold_funeral(w, c, CharId::from_u64(who)),
         }
     }
 
@@ -75,19 +72,20 @@ impl Sim {
         let scheduled = c.balance.schedule[hour];
         for id in w.active_ids() {
             let ch = &mut w.chars[id];
-            if !matches!(
-                ch.activity,
-                Activity::Expedition | Activity::Recovering | Activity::Sulking
-            ) {
+            if !matches!(ch.activity, Activity::Expedition | Activity::Recovering | Activity::Sulking) {
                 ch.activity = scheduled;
             }
             crate::mood::update_needs(w, c, id);
-            if w.chars[id].activity == Activity::Train
-                && w.chars[id].level < c.balance.levels.training_level_cap
-            {
+            if w.chars[id].activity == Activity::Train && w.chars[id].level < c.balance.levels.training_level_cap {
                 crate::levels::grant_xp(w, c, id, c.balance.levels.training_xp_per_hour);
             }
             crate::mood::refresh(w, c, id);
+        }
+        if scheduled == Activity::Socialize {
+            crate::social::socialize_hour(w, c);
+        }
+        if hour == 0 {
+            crate::life::daily(w, c);
         }
     }
 
@@ -122,10 +120,7 @@ mod tests {
     #[test]
     fn deterministic_from_seed() {
         let content = Arc::new(ContentDb::builtin());
-        let opts = NewGame {
-            seed: 42,
-            ..Default::default()
-        };
+        let opts = NewGame { seed: 42, ..Default::default() };
         let mut a = Sim::new(content.clone(), &opts);
         let mut b = Sim::new(content, &opts);
         a.run_days(10);
@@ -139,18 +134,8 @@ mod tests {
         let mut sim = Sim::new(content, &NewGame::default());
         sim.run_days(30);
         for c in sim.world.chars.values() {
-            assert!(
-                c.mood > 20.0,
-                "{} mood {} with {:?}",
-                c.name,
-                c.mood,
-                c.thoughts
-            );
-            assert!(
-                !c.thoughts.iter().any(|t| t.id == "starving"),
-                "{} is starving",
-                c.name
-            );
+            assert!(c.mood > 20.0, "{} mood {} with {:?}", c.name, c.mood, c.thoughts);
+            assert!(!c.thoughts.iter().any(|t| t.id == "starving"), "{} is starving", c.name);
         }
     }
 }

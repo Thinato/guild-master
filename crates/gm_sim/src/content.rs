@@ -23,14 +23,7 @@ pub enum Need {
 }
 
 impl Need {
-    pub const ALL: [Need; 6] = [
-        Need::Rest,
-        Need::Food,
-        Need::Comfort,
-        Need::Social,
-        Need::Recognition,
-        Need::Faith,
-    ];
+    pub const ALL: [Need; 6] = [Need::Rest, Need::Food, Need::Comfort, Need::Social, Need::Recognition, Need::Faith];
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -90,6 +83,67 @@ pub struct Balance {
     pub activity_restores: BTreeMap<Activity, Vec<(Need, f32)>>,
     pub levels: LevelBalance,
     pub specs: SpecBalance,
+    pub social: SocialBalance,
+    pub life: LifeBalance,
+}
+
+/// What `b` is to `a` on the relationship edge (a, b).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub enum RelKind {
+    Parent,
+    Child,
+    Sibling,
+    Partner,
+    Friend,
+    Rival,
+    Mentor,
+    Student,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SocialBalance {
+    pub interaction_chance: f32,
+    pub chemistry_weight: f32,
+    pub warmth_weight: f32,
+    pub chat_base: f32,
+    pub noise: f32,
+    pub argument_base: f32,
+    pub argument_trait_weight: f32,
+    pub argument_dislike_weight: f32,
+    pub argument_penalty: f32,
+    pub duel_opinion_threshold: f32,
+    pub duel_chance: f32,
+    pub mock_chance: f32,
+    pub mock_penalty: f32,
+    pub friend_threshold: f32,
+    pub rival_threshold: f32,
+    pub hysteresis: f32,
+    pub drift_per_day: f32,
+    pub kin_base: BTreeMap<RelKind, f32>,
+    pub romance_threshold: f32,
+    pub romance_chance_per_day: f32,
+    pub favorite_partner_min: f32,
+    pub avoid_partner_max: f32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LifeBalance {
+    pub adult_age: u32,
+    pub fertile_min: u32,
+    pub fertile_max: u32,
+    pub birth_chance_per_day: f32,
+    pub max_children: usize,
+    pub old_age_start: u32,
+    pub old_age_death_base: f32,
+    pub old_age_death_growth: f32,
+    pub accident_death_chance_per_day: f32,
+    pub trait_inherit_chance: f32,
+    pub class_inherit_chance: f32,
+    pub guild_target_size: usize,
+    pub applicant_chance_per_day: f32,
+    pub applicant_relative_chance: f32,
+    pub starting_sibling_pairs: usize,
+    pub funeral_grief_mult: f32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -257,14 +311,7 @@ macro_rules! content_files {
         }
     };
 }
-content_files!(
-    "balance.ron",
-    "classes.ron",
-    "traits.ron",
-    "thoughts.ron",
-    "effects.ron",
-    "names.ron",
-);
+content_files!("balance.ron", "classes.ron", "traits.ron", "thoughts.ron", "effects.ron", "names.ron",);
 
 trait HasId {
     fn id(&self) -> &str;
@@ -292,33 +339,23 @@ fn index<T: HasId>(file: &str, items: Vec<T>) -> Result<BTreeMap<String, T>, Str
 impl ContentDb {
     /// The content set compiled into the binary from `data/`.
     pub fn builtin() -> ContentDb {
-        Self::from_sources(|f| {
-            embedded_source(f)
-                .map(str::to_string)
-                .ok_or_else(|| f.into())
-        })
-        .expect("embedded content must load and validate")
+        Self::from_sources(|f| embedded_source(f).map(str::to_string).ok_or_else(|| f.into()))
+            .expect("embedded content must load and validate")
     }
 
     /// Load a content set from a folder containing all of [`CONTENT_FILES`].
     pub fn load_dir(dir: &Path) -> Result<ContentDb, String> {
         Self::from_sources(|f| {
-            std::fs::read_to_string(dir.join(f))
-                .map_err(|e| format!("{}: {e}", dir.join(f).display()))
+            std::fs::read_to_string(dir.join(f)).map_err(|e| format!("{}: {e}", dir.join(f).display()))
         })
     }
 
-    pub fn from_sources(
-        mut read: impl FnMut(&str) -> Result<String, String>,
-    ) -> Result<ContentDb, String> {
+    pub fn from_sources(mut read: impl FnMut(&str) -> Result<String, String>) -> Result<ContentDb, String> {
         let db = ContentDb {
             balance: parse("balance.ron", &read("balance.ron")?)?,
             classes: index("classes.ron", parse("classes.ron", &read("classes.ron")?)?)?,
             traits: index("traits.ron", parse("traits.ron", &read("traits.ron")?)?)?,
-            thoughts: index(
-                "thoughts.ron",
-                parse("thoughts.ron", &read("thoughts.ron")?)?,
-            )?,
+            thoughts: index("thoughts.ron", parse("thoughts.ron", &read("thoughts.ron")?)?)?,
             effects: index("effects.ron", parse("effects.ron", &read("effects.ron")?)?)?,
             names: parse("names.ron", &read("names.ron")?)?,
         };
@@ -331,9 +368,7 @@ impl ContentDb {
         let mut errs = Vec::new();
         for id in crate::ids::THOUGHTS {
             if !self.thoughts.contains_key(*id) {
-                errs.push(format!(
-                    "code uses thought '{id}', missing from thoughts.ron"
-                ));
+                errs.push(format!("code uses thought '{id}', missing from thoughts.ron"));
             }
         }
         for id in crate::ids::EFFECTS {
@@ -349,18 +384,12 @@ impl ContentDb {
             }
         }
         if self.balance.schedule.len() != 24 {
-            errs.push(format!(
-                "balance.schedule must have 24 entries, has {}",
-                self.balance.schedule.len()
-            ));
+            errs.push(format!("balance.schedule must have 24 entries, has {}", self.balance.schedule.len()));
         }
         for t in self.traits.values() {
             for c in &t.conflicts {
                 if !self.traits.contains_key(c) {
-                    errs.push(format!(
-                        "trait '{}' conflicts with unknown trait '{c}'",
-                        t.id
-                    ));
+                    errs.push(format!("trait '{}' conflicts with unknown trait '{c}'", t.id));
                 }
             }
         }
@@ -373,11 +402,7 @@ impl ContentDb {
         if gap.windows(2).any(|w| w[0].min_gap >= w[1].min_gap) {
             errs.push("balance.levels.xp_level_gap must be sorted by min_gap".into());
         }
-        if errs.is_empty() {
-            Ok(())
-        } else {
-            Err(errs.join("\n"))
-        }
+        if errs.is_empty() { Ok(()) } else { Err(errs.join("\n")) }
     }
 
     pub fn thought(&self, id: &str) -> &ThoughtDef {
@@ -385,21 +410,13 @@ impl ContentDb {
     }
 
     pub fn trait_has_flag(&self, trait_id: &str, flag: TraitFlag) -> bool {
-        self.traits
-            .get(trait_id)
-            .is_some_and(|t| t.flags.contains(&flag))
+        self.traits.get(trait_id).is_some_and(|t| t.flags.contains(&flag))
     }
 
     pub fn trait_stat(&self, trait_id: &str, stat: Stat) -> f32 {
         self.traits
             .get(trait_id)
-            .map(|t| {
-                t.modifiers
-                    .iter()
-                    .filter(|m| m.stat == stat)
-                    .map(|m| m.value)
-                    .sum()
-            })
+            .map(|t| t.modifiers.iter().filter(|m| m.stat == stat).map(|m| m.value).sum())
             .unwrap_or(0.0)
     }
 }
@@ -426,11 +443,7 @@ mod tests {
     fn missing_thought_is_reported() {
         let err = ContentDb::from_sources(|f| {
             let s = embedded_source(f).unwrap().to_string();
-            Ok(if f == "thoughts.ron" {
-                s.replace("\"tired\"", "\"tyred\"")
-            } else {
-                s
-            })
+            Ok(if f == "thoughts.ron" { s.replace("\"tired\"", "\"tyred\"") } else { s })
         })
         .unwrap_err();
         assert!(err.contains("tired"), "{err}");

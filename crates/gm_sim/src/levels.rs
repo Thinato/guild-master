@@ -13,12 +13,7 @@ pub fn xp_to_next(bal: &LevelBalance, level: u32) -> f32 {
 /// Multiplier from the level-gap table (gap = enemy level - character level).
 pub fn gap_mult(bal: &LevelBalance, char_level: u32, enemy_level: u32) -> f32 {
     let gap = enemy_level as i32 - char_level as i32;
-    bal.xp_level_gap
-        .iter()
-        .rev()
-        .find(|r| r.min_gap <= gap)
-        .map(|r| r.mult)
-        .unwrap_or(0.0)
+    bal.xp_level_gap.iter().rev().find(|r| r.min_gap <= gap).map(|r| r.mult).unwrap_or(0.0)
 }
 
 pub fn kill_xp(bal: &LevelBalance, char_level: u32, enemy_level: u32, boss: bool) -> f32 {
@@ -46,12 +41,7 @@ pub fn grant_xp(world: &mut World, content: &ContentDb, who: CharId, amount: f32
         let (name, level) = (c.full_name(), c.level);
         crate::mood::restore_need(c, Need::Recognition, bal.level_up_recognition);
         world.add_thought(content, who, th::LEVELED_UP, None);
-        world.log(
-            LogCategory::Level,
-            false,
-            vec![who],
-            format!("{name} reached level {level}."),
-        );
+        world.log(LogCategory::Level, false, vec![who], format!("{name} reached level {level}."));
         let unlock = content.balance.specs.unlock_level;
         if level >= unlock && level - gained < unlock {
             crate::specs::on_spec_unlocked(world, content, who);
@@ -68,23 +58,10 @@ mod tests {
     fn gap_table_shapes_kill_xp() {
         let bal = ContentDb::builtin().balance.levels;
         let even = kill_xp(&bal, 20, 20, false);
-        assert!(
-            kill_xp(&bal, 20, 24, false) > even,
-            "higher-level enemies give more"
-        );
-        assert!(
-            kill_xp(&bal, 20, 15, false) < even,
-            "weaker enemies taper off"
-        );
-        assert_eq!(
-            kill_xp(&bal, 20, 10, false),
-            0.0,
-            "10+ levels below gives nothing"
-        );
-        assert!(
-            kill_xp(&bal, 20, 20, true) > even * 2.0,
-            "bosses give bonus XP"
-        );
+        assert!(kill_xp(&bal, 20, 24, false) > even, "higher-level enemies give more");
+        assert!(kill_xp(&bal, 20, 15, false) < even, "weaker enemies taper off");
+        assert_eq!(kill_xp(&bal, 20, 10, false), 0.0, "10+ levels below gives nothing");
+        assert!(kill_xp(&bal, 20, 20, true) > even * 2.0, "bosses give bonus XP");
     }
 
     #[test]

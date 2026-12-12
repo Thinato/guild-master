@@ -77,6 +77,11 @@ pub struct Character {
     pub mood: f32,
     pub status: LifeStatus,
     pub activity: Activity,
+    pub parents: Vec<CharId>,
+    pub god: Option<String>,
+    /// Boss or faction that killed them (vengeance for their kin).
+    pub died_to: Option<String>,
+    pub funeral_held: bool,
 }
 
 impl Character {

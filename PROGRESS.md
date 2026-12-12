@@ -1,7 +1,7 @@
 # Progress
 
 ## Current milestone
-M2 — Relationships (next)
+M3 — Faith (next)
 
 ## Done
 - M0: Cargo workspace (`gm_sim`, `gm_cli`, `gm_godot`), CI (fmt, clippy -D warnings, tests,
@@ -13,10 +13,20 @@ M2 — Relationships (next)
   preferences (forced spec -> thought + Half-hearted effect, respec gold cost).
   Demo: `cargo run -p gm_cli -- mood`.
 
+- M2: relationship graph (`relations.rs`: directed opinion, hidden chemistry, kin kinds,
+  friend/rival thresholds with hysteresis, daily drift, party cohesion + party thoughts),
+  social hour (`social.rs`: chats, arguments, mockery, duels), life cycle (`life.rs`:
+  romance, births with trait/class/god inheritance, coming of age, old age/illness deaths,
+  grief by tie, funerals soften grief, applicants incl. siblings of members).
+  Demo: `cargo run --release -p gm_cli -- soak`. Test: `tests/soak.rs` (3 seeds x 10 years).
+
 ## Next
-- M2 — Relationships: relationship graph, opinions, party chemistry, families, aging,
-  births, grief. Demo: 10-year soak.
+- M3 — Faith: pantheon from data, favor, deeds, blessings, wrath, Divine Tides + omens.
+  Hook points to add: faith friction in `social::interact` argument chance, duel deed,
+  `life::kill` -> Morrow/vengeance, `life::hold_funeral` -> Morrow favor.
+- M4 must make duels injure the loser (`social::duel`).
 
 ## Gotchas
+- rustfmt max_width 120 (rustfmt.toml); python/sed replacements must match formatted code.
 - `godot --version` (non-headless) can hang on first macOS launch; use `godot --headless`.
 - rand 0.10: sampling methods live on `rand::RngExt` (`random_range`, `random_bool`).

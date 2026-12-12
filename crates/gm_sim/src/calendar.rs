@@ -35,10 +35,7 @@ pub fn date(cal: &CalendarBalance, tick: u64) -> Date {
 
 pub fn format(cal: &CalendarBalance, tick: u64) -> String {
     let d = date(cal, tick);
-    format!(
-        "{} {}, year {} {:02}:00",
-        cal.seasons[d.season], d.day, d.year, d.hour
-    )
+    format!("{} {}, year {} {:02}:00", cal.seasons[d.season], d.day, d.year, d.hour)
 }
 
 /// Age in whole years for someone born on `birth_day` (may be negative: before game start).
@@ -53,12 +50,7 @@ mod tests {
     fn cal() -> CalendarBalance {
         CalendarBalance {
             days_per_season: 21,
-            seasons: vec![
-                "Spring".into(),
-                "Summer".into(),
-                "Autumn".into(),
-                "Winter".into(),
-            ],
+            seasons: vec!["Spring".into(), "Summer".into(), "Autumn".into(), "Winter".into()],
             raid_week_days: 7,
             start_year: 412,
         }
@@ -67,15 +59,7 @@ mod tests {
     #[test]
     fn dates_roll_over() {
         let c = cal();
-        assert_eq!(
-            date(&c, 0),
-            Date {
-                year: 412,
-                season: 0,
-                day: 1,
-                hour: 0
-            }
-        );
+        assert_eq!(date(&c, 0), Date { year: 412, season: 0, day: 1, hour: 0 });
         assert_eq!(date(&c, 21 * 24 + 5).season, 1);
         assert_eq!(date(&c, 84 * 24).year, 413);
         assert_eq!(age_years(&c, -84 * 20, 0), 20);

@@ -5,6 +5,7 @@ use std::sync::Arc;
 use gm_sim::ContentDb;
 
 mod people;
+mod soak;
 
 pub struct Args {
     pub seed: u64,
@@ -14,12 +15,7 @@ pub struct Args {
 }
 
 fn parse_args(rest: &[String]) -> Result<Args, String> {
-    let mut a = Args {
-        seed: 7,
-        days: 0,
-        data: None,
-        verbose: false,
-    };
+    let mut a = Args { seed: 7, days: 0, data: None, verbose: false };
     let mut it = rest.iter();
     while let Some(flag) = it.next() {
         let mut val = || it.next().cloned().ok_or(format!("{flag} needs a value"));
@@ -49,6 +45,7 @@ gm_cli <demo> [--seed N] [--days N] [--data DIR] [-v]
 
 demos:
   mood      M1: simulate 30 days of guild life and print mood logs
+  soak      M2: 10-year soak run producing families, births and deaths (--days to shorten)
   help      this text
 ";
 
@@ -64,6 +61,7 @@ fn main() {
     };
     match demo {
         "mood" => people::mood_demo(&args),
+        "soak" => soak::soak_demo(&args),
         _ => print!("{HELP}"),
     }
 }

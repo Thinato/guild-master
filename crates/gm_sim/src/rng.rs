@@ -24,11 +24,7 @@ impl Rng {
 
     /// Uniform integer in [lo, hi] inclusive.
     pub fn range_i(&mut self, lo: i64, hi: i64) -> i64 {
-        if hi <= lo {
-            lo
-        } else {
-            self.0.random_range(lo..=hi)
-        }
+        if hi <= lo { lo } else { self.0.random_range(lo..=hi) }
     }
 
     pub fn range_f(&mut self, lo: f32, hi: f32) -> f32 {
@@ -36,19 +32,11 @@ impl Rng {
     }
 
     pub fn index(&mut self, len: usize) -> usize {
-        if len <= 1 {
-            0
-        } else {
-            self.0.random_range(0..len)
-        }
+        if len <= 1 { 0 } else { self.0.random_range(0..len) }
     }
 
     pub fn pick<'a, T>(&mut self, xs: &'a [T]) -> Option<&'a T> {
-        if xs.is_empty() {
-            None
-        } else {
-            Some(&xs[self.index(xs.len())])
-        }
+        if xs.is_empty() { None } else { Some(&xs[self.index(xs.len())]) }
     }
 
     /// Index chosen with probability proportional to weight. None if all weights <= 0.
