@@ -1,0 +1,34 @@
+// Bestiary. hp / damage are absolute. Boss abilities fire on timers (seconds).
+// Ability kinds:
+//   Cleave(radius)           melee hit on the current target plus anyone within radius of it
+//   GroundPool(radius, dps, duration)  telegraphed pool under a random party member; move or burn
+//   RaidWide                 damage to every party member
+//   Cast(cast_time)          interruptible cast; on completion hits every party member
+//   Summon(enemy, count)     calls adds
+//   Enrage                   damage multiplier (balance.combat.enrage_mult) from first_at onward
+[
+    (id: "cinder_imp", name: "Cinder Imp", level: 13, hp: 260.0, damage: 14.0, swing: 2.0, range: 12.0, domain: Fire, armor: 10.0),
+    (id: "slag_golem", name: "Slag Golem", level: 14, hp: 520.0, damage: 22.0, swing: 2.6, range: 2.5, domain: Physical, armor: 60.0),
+    (id: "tunnel_ghoul", name: "Tunnel Ghoul", level: 13, hp: 340.0, damage: 16.0, swing: 2.0, range: 2.5, domain: Physical, armor: 20.0, undead: true),
+    (
+        id: "forgemaster_ulgrin", name: "Forgemaster Ulgrin", level: 16, hp: 7000.0, damage: 30.0, swing: 2.4, range: 2.5,
+        domain: Fire, armor: 50.0, boss: true,
+        abilities: [
+            (id: "hammer_sweep", name: "Hammer Sweep", kind: Cleave(3.0), damage: 45.0, first_at: 6.0, every: 10.0, domain: Physical),
+            (id: "slag_pool", name: "Slag Pool", kind: GroundPool(3.0, 30.0, 8.0), damage: 0.0, first_at: 9.0, every: 14.0, domain: Fire),
+            (id: "call_imps", name: "Call the Imps", kind: Summon("cinder_imp", 2), damage: 0.0, first_at: 30.0, every: 45.0),
+            (id: "forge_fury", name: "Forge Fury", kind: Enrage, damage: 0.0, first_at: 150.0, every: 9999.0),
+        ],
+    ),
+    (
+        id: "ashmaw", name: "Ashmaw, the Furnace Wyrm", level: 20, hp: 52000.0, damage: 55.0, swing: 2.2, range: 3.0,
+        domain: Fire, armor: 70.0, boss: true,
+        abilities: [
+            (id: "searing_bite", name: "Searing Bite", kind: Cleave(3.5), damage: 70.0, first_at: 5.0, every: 9.0, domain: Fire),
+            (id: "magma_pool", name: "Magma Pool", kind: GroundPool(3.5, 45.0, 10.0), damage: 0.0, first_at: 8.0, every: 11.0, domain: Fire),
+            (id: "flame_breath", name: "Flame Breath", kind: RaidWide, damage: 55.0, first_at: 15.0, every: 20.0, domain: Fire),
+            (id: "molten_torrent", name: "Molten Torrent", kind: Cast(3.0), damage: 160.0, first_at: 25.0, every: 30.0, domain: Fire),
+            (id: "wyrm_fury", name: "Wyrm Fury", kind: Enrage, damage: 0.0, first_at: 240.0, every: 9999.0),
+        ],
+    ),
+]

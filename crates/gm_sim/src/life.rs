@@ -236,6 +236,11 @@ pub fn kill(world: &mut World, content: &ContentDb, who: CharId, cause: &str, ki
     for m in world.ids_where(|c| c.is_alive()) {
         if let Some(t) = grief_thought(world, m, who) {
             world.add_thought(content, m, t, Some(who));
+            if let Some(k) = killer
+                && matches!(t, th::CHILD_DIED | th::PARTNER_DIED | th::SIBLING_DIED | th::PARENT_DIED)
+            {
+                world.chars[m].vendetta = Some(crate::character::Vendetta { enemy: k.to_string(), victim: who });
+            }
             let tie = match t {
                 th::CHILD_DIED => "parent",
                 th::PARTNER_DIED => "partner",

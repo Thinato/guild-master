@@ -90,7 +90,7 @@ fn argue(world: &mut World, content: &ContentDb, a: CharId, b: CharId) {
     }
 }
 
-/// A duel between guildmates: both remember it.
+/// A duel between guildmates: the loser gets hurt, both remember it.
 pub fn duel(world: &mut World, content: &ContentDb, a: CharId, b: CharId) {
     let score = |w: &mut World, c: CharId| w.chars[c].level as f32 + w.rng.range_f(0.0, 10.0);
     let (sa, sb) = (score(world, a), score(world, b));
@@ -99,6 +99,7 @@ pub fn duel(world: &mut World, content: &ContentDb, a: CharId, b: CharId) {
     world.add_thought(content, loser, th::FOUGHT_DUEL, Some(winner));
     change_opinion(world, content, loser, winner, -10.0);
     crate::faith::deed(world, content, winner, crate::content::Deed::Duel, 1.0);
+    crate::injury::injure_random(world, content, loser, "a duel");
     let text = format!("{} challenged {} to a duel. {} won.", world.name(a), world.name(b), world.name(winner));
     world.log(LogCategory::Social, true, vec![a, b], text);
 }

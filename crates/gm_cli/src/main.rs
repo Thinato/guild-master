@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use gm_sim::ContentDb;
 
+mod combat;
 mod faith;
 mod people;
 mod soak;
@@ -48,6 +49,7 @@ demos:
   mood      M1: simulate 30 days of guild life and print mood logs
   soak      M2: 10-year soak run producing families, births and deaths (--days to shorten)
   faith     M3: a year of favor, blessings, wrath and Divine Tides (patch notes)
+  combat    M4: text combat log — dungeon boss (5) and raid boss (10), then the aftermath
   help      this text
 ";
 
@@ -65,6 +67,7 @@ fn main() {
         "mood" => people::mood_demo(&args),
         "soak" => soak::soak_demo(&args),
         "faith" => faith::faith_demo(&args),
+        "combat" => combat::combat_demo(&args),
         _ => print!("{HELP}"),
     }
 }

@@ -40,6 +40,18 @@ ids!(THOUGHTS, thought {
     CRISIS_OF_FAITH = "crisis_of_faith",
     CONVERTED = "converted",
     FAITH_CLASH = "faith_clash",
+    VICTORY = "victory",
+    DOWNED_BOSS = "downed_boss",
+    WIPED = "wiped",
+    NEARLY_DIED = "nearly_died",
+    CHEATED_DEATH = "cheated_death",
+    RAN_AWAY = "ran_away",
+    LEFT_BEHIND = "left_behind",
+    BLAMED_ME = "blamed_me",
+    COVERED_FOR_ME = "covered_for_me",
+    SEEKS_VENGEANCE = "seeks_vengeance",
+    AVENGED = "avenged",
+    INJURED = "injured",
 });
 
 ids!(EFFECTS, effect {

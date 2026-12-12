@@ -1,0 +1,64 @@
+// Combat abilities. power multiplies the user's Power stat. range in arena units.
+// kind: Damage | Heal | Taunt | Interrupt | Shield (absorb on target) | Buff (timed stat buff).
+// target: Enemy | LowestAlly | SelfOnly | AllAllies | AllEnemies.
+// major: a big cooldown, fired by "use cooldowns now" orders or BossHpBelow gambits.
+// spec: None = every spec of the class (and the unspecced).
+[
+    // Warrior
+    (id: "strike", name: "Strike", class: "warrior", kind: Damage, target: Enemy, domain: Physical, power: 1.0, range: 2.5),
+    (id: "shield_slam", name: "Shield Slam", class: "warrior", spec: Some("bulwark"), kind: Damage, target: Enemy, domain: Physical, power: 1.3, cooldown: 6.0, threat: 5.0, range: 2.5),
+    (id: "warrior_taunt", name: "Taunt", class: "warrior", spec: Some("bulwark"), kind: Taunt, target: Enemy, cooldown: 8.0, range: 15.0),
+    (id: "shield_wall", name: "Shield Wall", class: "warrior", spec: Some("bulwark"), kind: Shield, target: SelfOnly, power: 6.0, cooldown: 60.0, major: true, unlock: 12),
+    (id: "rampage", name: "Rampage", class: "warrior", spec: Some("berserker"), kind: Damage, target: Enemy, domain: Physical, power: 2.4, cooldown: 7.0, range: 2.5),
+    (id: "recklessness", name: "Recklessness", class: "warrior", spec: Some("berserker"), kind: Buff, target: SelfOnly, buff: Some((stat: Damage, value: 0.4)), duration: 12.0, cooldown: 60.0, major: true, unlock: 12),
+    (id: "pummel", name: "Pummel", class: "warrior", kind: Interrupt, target: Enemy, cooldown: 12.0, range: 2.5, unlock: 6),
+    // Mage
+    (id: "arcane_missile", name: "Arcane Missile", class: "mage", kind: Damage, target: Enemy, domain: Arcane, power: 1.1, mana: 5.0, range: 14.0),
+    (id: "firebolt", name: "Firebolt", class: "mage", spec: Some("pyromancer"), kind: Damage, target: Enemy, domain: Fire, power: 1.35, mana: 6.0, range: 14.0),
+    (id: "pyroblast", name: "Pyroblast", class: "mage", spec: Some("pyromancer"), kind: Damage, target: Enemy, domain: Fire, power: 3.0, mana: 18.0, cooldown: 10.0, range: 14.0),
+    (id: "combustion", name: "Combustion", class: "mage", spec: Some("pyromancer"), kind: Buff, target: SelfOnly, buff: Some((stat: Damage, value: 0.5, domain: Some(Fire))), duration: 10.0, cooldown: 60.0, major: true, unlock: 12),
+    (id: "frostbolt", name: "Frostbolt", class: "mage", spec: Some("cryomancer"), kind: Damage, target: Enemy, domain: Frost, power: 1.25, mana: 5.0, range: 14.0),
+    (id: "ice_lance", name: "Ice Lance", class: "mage", spec: Some("cryomancer"), kind: Damage, target: Enemy, domain: Frost, power: 2.6, mana: 14.0, cooldown: 8.0, range: 14.0),
+    (id: "icy_veins", name: "Icy Veins", class: "mage", spec: Some("cryomancer"), kind: Buff, target: SelfOnly, buff: Some((stat: Haste, value: 0.4)), duration: 12.0, cooldown: 60.0, major: true, unlock: 12),
+    (id: "counterspell", name: "Counterspell", class: "mage", kind: Interrupt, target: Enemy, cooldown: 20.0, range: 14.0, unlock: 8),
+    // Priest
+    (id: "smite", name: "Smite", class: "priest", kind: Damage, target: Enemy, domain: Holy, power: 1.0, mana: 4.0, range: 14.0),
+    (id: "mend", name: "Mend", class: "priest", kind: Heal, target: LowestAlly, power: 2.0, mana: 8.0, range: 14.0),
+    (id: "flash_heal", name: "Flash Heal", class: "priest", spec: Some("light"), kind: Heal, target: LowestAlly, power: 3.6, mana: 16.0, cooldown: 3.0, range: 14.0),
+    (id: "prayer_of_healing", name: "Prayer of Healing", class: "priest", spec: Some("light"), kind: Heal, target: AllAllies, power: 1.2, mana: 26.0, cooldown: 10.0),
+    (id: "divine_hymn", name: "Divine Hymn", class: "priest", spec: Some("light"), kind: Heal, target: AllAllies, power: 3.2, cooldown: 90.0, major: true, unlock: 12),
+    (id: "mind_blast", name: "Mind Blast", class: "priest", spec: Some("shadow"), kind: Damage, target: Enemy, domain: Shadow, power: 2.3, mana: 12.0, cooldown: 6.0, range: 14.0),
+    (id: "shadow_word", name: "Shadow Word", class: "priest", spec: Some("shadow"), kind: Damage, target: Enemy, domain: Shadow, power: 1.3, mana: 5.0, range: 14.0),
+    (id: "void_shape", name: "Void Shape", class: "priest", spec: Some("shadow"), kind: Buff, target: SelfOnly, buff: Some((stat: Damage, value: 0.4, domain: Some(Shadow))), duration: 12.0, cooldown: 60.0, major: true, unlock: 12),
+    // Rogue
+    (id: "stab", name: "Stab", class: "rogue", kind: Damage, target: Enemy, domain: Physical, power: 1.15, range: 2.5),
+    (id: "eviscerate", name: "Eviscerate", class: "rogue", spec: Some("duelist"), kind: Damage, target: Enemy, domain: Physical, power: 2.5, cooldown: 7.0, range: 2.5),
+    (id: "poison_blade", name: "Poison Blade", class: "rogue", spec: Some("poisoner"), kind: Damage, target: Enemy, domain: Nature, power: 1.25, range: 2.5),
+    (id: "envenom", name: "Envenom", class: "rogue", spec: Some("poisoner"), kind: Damage, target: Enemy, domain: Nature, power: 2.7, cooldown: 8.0, range: 2.5),
+    (id: "kick", name: "Kick", class: "rogue", kind: Interrupt, target: Enemy, cooldown: 12.0, range: 2.5, unlock: 5),
+    (id: "blade_flurry", name: "Blade Flurry", class: "rogue", kind: Buff, target: SelfOnly, buff: Some((stat: Haste, value: 0.4)), duration: 12.0, cooldown: 60.0, major: true, unlock: 12),
+    // Hunter
+    (id: "shot", name: "Shot", class: "hunter", kind: Damage, target: Enemy, domain: Physical, power: 1.1, range: 15.0),
+    (id: "aimed_shot", name: "Aimed Shot", class: "hunter", spec: Some("marksman"), kind: Damage, target: Enemy, domain: Physical, power: 2.6, cooldown: 8.0, range: 15.0),
+    (id: "beast_strike", name: "Beast Strike", class: "hunter", spec: Some("beastcaller"), kind: Damage, target: Enemy, domain: Nature, power: 1.25, range: 15.0),
+    (id: "call_of_the_wild", name: "Call of the Wild", class: "hunter", spec: Some("beastcaller"), kind: Damage, target: Enemy, domain: Nature, power: 2.5, cooldown: 8.0, range: 15.0),
+    (id: "counter_shot", name: "Counter Shot", class: "hunter", kind: Interrupt, target: Enemy, cooldown: 20.0, range: 15.0, unlock: 8),
+    (id: "rapid_fire", name: "Rapid Fire", class: "hunter", kind: Buff, target: SelfOnly, buff: Some((stat: Haste, value: 0.4)), duration: 12.0, cooldown: 60.0, major: true, unlock: 12),
+    // Shapeshifter
+    (id: "wrath", name: "Wrath", class: "shapeshifter", kind: Damage, target: Enemy, domain: Nature, power: 1.0, mana: 4.0, range: 14.0),
+    (id: "maul", name: "Maul", class: "shapeshifter", spec: Some("bearform"), kind: Damage, target: Enemy, domain: Physical, power: 1.2, threat: 4.0, range: 2.5),
+    (id: "growl", name: "Growl", class: "shapeshifter", spec: Some("bearform"), kind: Taunt, target: Enemy, cooldown: 8.0, range: 15.0),
+    (id: "barkskin", name: "Barkskin", class: "shapeshifter", spec: Some("bearform"), kind: Shield, target: SelfOnly, power: 5.0, cooldown: 60.0, major: true, unlock: 12),
+    (id: "rejuvenate", name: "Rejuvenate", class: "shapeshifter", spec: Some("grovetender"), kind: Heal, target: LowestAlly, power: 2.4, mana: 9.0, range: 14.0),
+    (id: "wild_growth", name: "Wild Growth", class: "shapeshifter", spec: Some("grovetender"), kind: Heal, target: AllAllies, power: 1.1, mana: 24.0, cooldown: 10.0),
+    (id: "tranquility", name: "Tranquility", class: "shapeshifter", spec: Some("grovetender"), kind: Heal, target: AllAllies, power: 3.0, cooldown: 90.0, major: true, unlock: 12),
+    (id: "shred", name: "Shred", class: "shapeshifter", spec: Some("stormclaw"), kind: Damage, target: Enemy, domain: Physical, power: 1.2, range: 2.5),
+    (id: "rip", name: "Rip", class: "shapeshifter", spec: Some("stormclaw"), kind: Damage, target: Enemy, domain: Nature, power: 2.5, cooldown: 8.0, range: 2.5),
+    (id: "skull_bash", name: "Skull Bash", class: "shapeshifter", kind: Interrupt, target: Enemy, cooldown: 15.0, range: 2.5, unlock: 8),
+    // Pact caster
+    (id: "shadow_bolt", name: "Shadow Bolt", class: "pact_caster", kind: Damage, target: Enemy, domain: Shadow, power: 1.2, mana: 5.0, range: 14.0),
+    (id: "hex", name: "Hex", class: "pact_caster", spec: Some("hexer"), kind: Damage, target: Enemy, domain: Shadow, power: 2.5, mana: 14.0, cooldown: 8.0, range: 14.0),
+    (id: "soul_shield", name: "Soul Shield", class: "pact_caster", spec: Some("soulbinder"), kind: Shield, target: LowestAlly, power: 2.8, mana: 14.0, cooldown: 4.0, range: 14.0),
+    (id: "empower", name: "Empower", class: "pact_caster", spec: Some("soulbinder"), kind: Buff, target: AllAllies, buff: Some((stat: Damage, value: 0.12)), duration: 12.0, mana: 20.0, cooldown: 20.0, range: 14.0),
+    (id: "dark_pact", name: "Dark Pact", class: "pact_caster", kind: Buff, target: SelfOnly, buff: Some((stat: Damage, value: 0.4)), duration: 12.0, cooldown: 60.0, major: true, unlock: 12),
+]

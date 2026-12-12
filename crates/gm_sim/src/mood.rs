@@ -27,8 +27,10 @@ pub fn restore_need(c: &mut Character, need: Need, amount: f32) {
 
 /// Situational thought ids that currently apply to a character.
 fn situational(content: &ContentDb, c: &Character) -> Vec<&'static str> {
-    let _ = content;
     let mut out = Vec::new();
+    if c.injuries.iter().any(|i| i.days_left.is_some() && content.injuries[&i.id].severe) {
+        out.push(th::INJURED);
+    }
     if let Some(spec) = &c.spec {
         if c.preferred_spec.as_ref() == Some(spec) {
             out.push(th::PLAYING_MY_CALLING);
@@ -66,6 +68,16 @@ pub fn refresh(world: &mut World, content: &ContentDb, who: CharId) {
     for id in add {
         let def = content.thought(&id);
         c.thoughts.push(Thought { id, other: None, mood: def.mood, stacks: 1, expires: None });
+    }
+    if let Some(v) = &c.vendetta {
+        let def = content.thought(th::SEEKS_VENGEANCE);
+        c.thoughts.push(Thought {
+            id: def.id.clone(),
+            other: Some(v.victim),
+            mood: def.mood,
+            stacks: 1,
+            expires: None,
+        });
     }
     c.mood = compute_mood(content, c);
 }

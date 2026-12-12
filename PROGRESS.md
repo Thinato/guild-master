@@ -1,7 +1,7 @@
 # Progress
 
 ## Current milestone
-M4 — Combat (next)
+M5 — Gear and loot (next)
 
 ## Done
 - M0: Cargo workspace (`gm_sim`, `gm_cli`, `gm_godot`), CI (fmt, clippy -D warnings, tests,
@@ -26,11 +26,21 @@ M4 — Combat (next)
   chosen by worship (hungry vs complacent gods, repeat damping), omens as patch notes N days
   ahead, tide modifiers applied in `World::stat`. Demo: `gm_cli faith`.
 
+- M4: `abilities.ron` (per class/spec, unlock levels, majors), gambits per spec in
+  `classes.ron`, `enemies.ron` (Forgemaster Ulgrin dungeon boss, Ashmaw raid boss with cleave,
+  pools, raid-wide, interruptible cast, summons, enrage), `dungeons.ron`, `injuries.ron`.
+  `combat.rs`: steppable `Battle` (dt 0.25s, self-contained, serializable for the bridge),
+  threat/taunts, movement, mistakes = base + traits + mood + snowball - cohesion, chemistry
+  (friends cover, disliked get blamed, rage-quits), cowards flee, hothead early pulls, tank-
+  healer duo synergy, vendetta damage, Plan (interrupter, cooldown timing), Orders (focus,
+  pull back, cooldowns). `resolve`: XP, deeds, blame/cover thoughts, death rolls (wipe worse),
+  Morrow's Reprieve cheats death, injuries, bonds, vengeance/avenged. `injury.rs`: healing,
+  scars, laid-up -> Recovering. Duels injure. Demo: `gm_cli combat`.
+
 ## Next
-- M4 — Combat: headless real-time party vs scripted boss, gambit priority rules, injuries,
-  wipes, deaths (uses `life::kill` with killer for vengeance; CheatDeath stat from Morrow's
-  Reprieve must save a life once). Also: duels should injure the loser (`social::duel`).
-  Combat deeds: Heal, Kill, KillBoss, KillUndead, ChargeFirst, Retreat, LeaveWounded.
+- M5 — Gear and loot: six slots, quality, durability, history logs, heirlooms, four loot
+  policies + thoughts, ninja-looting. Gear feeds `Stat` (Power, Armor, Resist(Fire)).
+  Raid boss currently far too strong for level 16-20 (52k hp): tune once gear exists.
 
 ## Gotchas
 - rustfmt max_width 120 (rustfmt.toml); python/sed replacements must match formatted code.

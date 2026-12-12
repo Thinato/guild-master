@@ -71,8 +71,11 @@ impl Sim {
         let hour = (w.tick % HOURS_PER_DAY) as usize;
         let scheduled = c.balance.schedule[hour];
         for id in w.active_ids() {
+            let laid_up = crate::injury::is_laid_up(w, c, id);
             let ch = &mut w.chars[id];
-            if !matches!(ch.activity, Activity::Expedition | Activity::Recovering | Activity::Sulking) {
+            if laid_up && ch.activity != Activity::Expedition {
+                ch.activity = Activity::Recovering;
+            } else if !matches!(ch.activity, Activity::Expedition | Activity::Sulking) {
                 ch.activity = scheduled;
             }
             crate::mood::update_needs(w, c, id);
@@ -90,6 +93,7 @@ impl Sim {
         if hour == 0 {
             crate::life::daily(w, c);
             crate::faith::daily(w, c);
+            crate::injury::daily(w, c);
         }
     }
 

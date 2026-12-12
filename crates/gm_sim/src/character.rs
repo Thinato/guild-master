@@ -57,6 +57,13 @@ pub struct ActiveEffect {
     pub power: f32,
 }
 
+/// Sworn vengeance against whoever killed a loved one.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Vendetta {
+    pub enemy: String,
+    pub victim: CharId,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Character {
     pub name: String,
@@ -84,6 +91,8 @@ pub struct Character {
     /// Boss or faction that killed them (vengeance for their kin).
     pub died_to: Option<String>,
     pub funeral_held: bool,
+    pub vendetta: Option<Vendetta>,
+    pub injuries: Vec<crate::injury::Injury>,
 }
 
 impl Character {

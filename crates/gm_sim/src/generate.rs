@@ -96,6 +96,8 @@ pub fn spawn_random(world: &mut World, content: &ContentDb, spawn: &Spawn) -> Ch
         favor,
         died_to: None,
         funeral_held: false,
+        vendetta: None,
+        injuries: Vec::new(),
     };
     world.chars.insert(c)
 }

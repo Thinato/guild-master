@@ -49,4 +49,17 @@
     (id: "crisis_of_faith", label: "Crisis of faith", mood: -10.0, days: 10.0),
     (id: "converted", label: "Found a new god", mood: 5.0, days: 10.0),
     (id: "faith_clash", label: "Clashed with {other} over faith", mood: -3.0, days: 3.0, stack_limit: 3, stack_mult: 0.5),
+    // Combat
+    (id: "victory", label: "Won a hard fight", mood: 4.0, days: 2.0, stack_limit: 3, stack_mult: 0.3),
+    (id: "downed_boss", label: "We brought down a boss", mood: 8.0, days: 5.0, stack_limit: 2, stack_mult: 0.5),
+    (id: "wiped", label: "Our party wiped", mood: -8.0, days: 4.0, stack_limit: 3, stack_mult: 0.5),
+    (id: "nearly_died", label: "Nearly died", mood: -6.0, days: 5.0),
+    (id: "cheated_death", label: "Cheated death", mood: 10.0, days: 10.0),
+    (id: "ran_away", label: "I ran when it mattered", mood: -5.0, days: 6.0),
+    (id: "left_behind", label: "{other} ran and left us", mood: -6.0, days: 6.0),
+    (id: "blamed_me", label: "{other} blamed me for a mistake", mood: -4.0, days: 3.0, stack_limit: 3, stack_mult: 0.5),
+    (id: "covered_for_me", label: "{other} covered for my mistake", mood: 3.0, days: 3.0),
+    (id: "seeks_vengeance", label: "I will avenge {other}", mood: -3.0, days: 0.0),
+    (id: "avenged", label: "Avenged {other}", mood: 12.0, days: 15.0),
+    (id: "injured", label: "Hurt and stuck in the infirmary", mood: -4.0, days: 0.0),
 ]

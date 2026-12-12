@@ -158,6 +158,8 @@ impl World {
                 total += stats::sum(&def.modifiers, stat, domain) * e.power;
             }
         }
-        total + crate::faith::tide_stat(self, content, stat, domain)
+        total
+            + crate::faith::tide_stat(self, content, stat, domain)
+            + crate::injury::stat(self, content, who, stat, domain)
     }
 }

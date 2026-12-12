@@ -6,10 +6,12 @@
 
 pub mod calendar;
 pub mod character;
+pub mod combat;
 pub mod content;
 pub mod faith;
 pub mod generate;
 pub mod ids;
+pub mod injury;
 pub mod levels;
 pub mod life;
 pub mod mood;

@@ -1,0 +1,19 @@
+// Expedition destinations. encounters run in order; the last is usually the boss.
+[
+    (
+        id: "ember_mines", name: "Ember Mines", kind: Dungeon, level: 14, party: (3, 5),
+        desc: "Abandoned dwarven mines where the forges never went out.",
+        encounters: [
+            (name: "Mine entrance", enemies: ["slag_golem", "cinder_imp"]),
+            (name: "Collapsed gallery", enemies: ["tunnel_ghoul", "tunnel_ghoul", "cinder_imp"]),
+            (name: "The Great Forge", enemies: ["forgemaster_ulgrin"]),
+        ],
+    ),
+    (
+        id: "furnace_lair", name: "The Furnace Lair", kind: Raid, level: 20, party: (8, 10),
+        desc: "Beneath the mines, a wyrm sleeps on a bed of slag. Weekly lockout.",
+        encounters: [
+            (name: "Ashmaw's roost", enemies: ["ashmaw"]),
+        ],
+    ),
+]

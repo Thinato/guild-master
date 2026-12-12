@@ -86,6 +86,212 @@ pub struct Balance {
     pub social: SocialBalance,
     pub life: LifeBalance,
     pub faith: FaithBalance,
+    pub combat: CombatBalance,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CombatBalance {
+    pub dt: f32,
+    pub gcd: f32,
+    pub move_speed: f32,
+    pub armor_k: f32,
+    pub armor_by_type: BTreeMap<ArmorType, f32>,
+    pub tank_armor_bonus: f32,
+    pub tank_hp_bonus: f32,
+    pub crit_base: f32,
+    pub crit_mult: f32,
+    pub mana_regen_per_sec: f32,
+    pub base_mistake: f32,
+    pub mood_mistake_weight: f32,
+    pub cohesion_weight: f32,
+    pub snowball_weight: f32,
+    pub base_reaction: f32,
+    pub opener_threat: f32,
+    pub taunt_threat_bonus: f32,
+    pub enrage_mult: f32,
+    pub time_limit: f32,
+    pub pull_early_chance: f32,
+    pub early_pull_delay: f32,
+    pub blame_opinion: f32,
+    pub cover_opinion: f32,
+    pub rage_quit_opinion: f32,
+    pub rage_quit_chance: f32,
+    pub death_chance_on_down: f32,
+    pub wipe_death_chance: f32,
+    pub injury_chance_on_down: f32,
+    pub vendetta_damage: f32,
+    pub bond_opinion: f32,
+    pub duo_runs_for_synergy: u32,
+    pub duo_synergy: f32,
+    pub victory_recognition: f32,
+    pub boss_recognition: f32,
+    pub wipe_repair_gold: i64,
+    pub party_spacing: f32,
+    pub arena_half_width: f32,
+}
+
+// ---------------------------------------------------------------------------------------------
+// Combat content
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AbilityKind {
+    Damage,
+    Heal,
+    Taunt,
+    Interrupt,
+    Shield,
+    Buff,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TargetRule {
+    Enemy,
+    LowestAlly,
+    SelfOnly,
+    AllAllies,
+    AllEnemies,
+}
+
+fn default_threat() -> f32 {
+    1.0
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AbilityDef {
+    pub id: String,
+    pub name: String,
+    pub class: String,
+    #[serde(default)]
+    pub spec: Option<String>,
+    pub kind: AbilityKind,
+    pub target: TargetRule,
+    #[serde(default)]
+    pub domain: Option<crate::stats::Domain>,
+    #[serde(default)]
+    pub power: f32,
+    #[serde(default)]
+    pub cooldown: f32,
+    #[serde(default)]
+    pub mana: f32,
+    #[serde(default)]
+    pub range: f32,
+    #[serde(default = "default_threat")]
+    pub threat: f32,
+    #[serde(default)]
+    pub unlock: u32,
+    #[serde(default)]
+    pub major: bool,
+    #[serde(default)]
+    pub buff: Option<Modifier>,
+    #[serde(default)]
+    pub duration: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum Condition {
+    Always,
+    AllyHpBelow(f32),
+    SelfHpBelow(f32),
+    PartyHpBelow(f32),
+    EnemyCasting,
+    TargetNotOnTank,
+    BossHpBelow(f32),
+    TimeAfter(f32),
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Gambit {
+    pub when: Condition,
+    #[serde(rename = "use")]
+    pub ability: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum BossAbilityKind {
+    Cleave(f32),
+    GroundPool(f32, f32, f32),
+    RaidWide,
+    Cast(f32),
+    Summon(String, u32),
+    Enrage,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct BossAbilityDef {
+    pub id: String,
+    pub name: String,
+    pub kind: BossAbilityKind,
+    pub damage: f32,
+    pub first_at: f32,
+    pub every: f32,
+    #[serde(default)]
+    pub domain: Option<crate::stats::Domain>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EnemyDef {
+    pub id: String,
+    pub name: String,
+    pub level: u32,
+    pub hp: f32,
+    pub damage: f32,
+    pub swing: f32,
+    pub range: f32,
+    pub domain: crate::stats::Domain,
+    pub armor: f32,
+    #[serde(default)]
+    pub undead: bool,
+    #[serde(default)]
+    pub boss: bool,
+    #[serde(default)]
+    pub abilities: Vec<BossAbilityDef>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum DungeonKind {
+    Grind,
+    Dungeon,
+    Raid,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EncounterDef {
+    pub name: String,
+    pub enemies: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DungeonDef {
+    pub id: String,
+    pub name: String,
+    pub kind: DungeonKind,
+    pub level: u32,
+    pub party: (usize, usize),
+    pub desc: String,
+    pub encounters: Vec<EncounterDef>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum BodyRegion {
+    Head,
+    Torso,
+    Arms,
+    Legs,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct InjuryDef {
+    pub id: String,
+    pub name: String,
+    pub region: BodyRegion,
+    pub heal_days: (u32, u32),
+    pub severe: bool,
+    #[serde(default)]
+    pub modifiers: Vec<Modifier>,
+    #[serde(default)]
+    pub scar_chance: f32,
+    #[serde(default)]
+    pub scar_modifiers: Vec<Modifier>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -286,6 +492,8 @@ pub struct SpecDef {
     pub role: Role,
     #[serde(default)]
     pub tags: Vec<String>,
+    #[serde(default)]
+    pub gambits: Vec<Gambit>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -294,6 +502,7 @@ pub struct ClassDef {
     pub name: String,
     pub weight: f32,
     pub armor: ArmorType,
+    pub default_gambits: Vec<Gambit>,
     pub base_hp: f32,
     pub hp_per_level: f32,
     pub base_power: f32,
@@ -369,6 +578,10 @@ pub struct ContentDb {
     pub thoughts: BTreeMap<String, ThoughtDef>,
     pub effects: BTreeMap<String, EffectDef>,
     pub gods: BTreeMap<String, GodDef>,
+    pub abilities: BTreeMap<String, AbilityDef>,
+    pub enemies: BTreeMap<String, EnemyDef>,
+    pub dungeons: BTreeMap<String, DungeonDef>,
+    pub injuries: BTreeMap<String, InjuryDef>,
     pub names: NameLists,
 }
 
@@ -385,7 +598,19 @@ macro_rules! content_files {
         }
     };
 }
-content_files!("balance.ron", "classes.ron", "traits.ron", "thoughts.ron", "effects.ron", "gods.ron", "names.ron");
+content_files!(
+    "balance.ron",
+    "classes.ron",
+    "traits.ron",
+    "thoughts.ron",
+    "effects.ron",
+    "gods.ron",
+    "abilities.ron",
+    "enemies.ron",
+    "dungeons.ron",
+    "injuries.ron",
+    "names.ron"
+);
 
 trait HasId {
     fn id(&self) -> &str;
@@ -393,10 +618,14 @@ trait HasId {
 macro_rules! has_id {
     ($($t:ty),*) => { $(impl HasId for $t { fn id(&self) -> &str { &self.id } })* };
 }
-has_id!(ClassDef, TraitDef, ThoughtDef, EffectDef, GodDef);
+has_id!(ClassDef, TraitDef, ThoughtDef, EffectDef, GodDef, AbilityDef, EnemyDef, DungeonDef, InjuryDef);
 
 fn parse<T: for<'de> Deserialize<'de>>(file: &str, src: &str) -> Result<T, String> {
-    ron::from_str(src).map_err(|e| format!("{file}: {e}"))
+    // IMPLICIT_SOME lets data files write `domain: Fire` instead of `domain: Some(Fire)`.
+    ron::Options::default()
+        .with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME)
+        .from_str(src)
+        .map_err(|e| format!("{file}: {e}"))
 }
 
 fn index<T: HasId>(file: &str, items: Vec<T>) -> Result<BTreeMap<String, T>, String> {
@@ -432,6 +661,10 @@ impl ContentDb {
             thoughts: index("thoughts.ron", parse("thoughts.ron", &read("thoughts.ron")?)?)?,
             effects: index("effects.ron", parse("effects.ron", &read("effects.ron")?)?)?,
             gods: index("gods.ron", parse("gods.ron", &read("gods.ron")?)?)?,
+            abilities: index("abilities.ron", parse("abilities.ron", &read("abilities.ron")?)?)?,
+            enemies: index("enemies.ron", parse("enemies.ron", &read("enemies.ron")?)?)?,
+            dungeons: index("dungeons.ron", parse("dungeons.ron", &read("dungeons.ron")?)?)?,
+            injuries: index("injuries.ron", parse("injuries.ron", &read("injuries.ron")?)?)?,
             names: parse("names.ron", &read("names.ron")?)?,
         };
         db.validate()?;
@@ -486,6 +719,43 @@ impl ContentDb {
         for c in self.classes.values() {
             if c.specs.is_empty() {
                 errs.push(format!("class '{}' has no specs", c.id));
+            }
+            let gambits = c
+                .default_gambits
+                .iter()
+                .map(|g| (None, g))
+                .chain(c.specs.iter().flat_map(|s| s.gambits.iter().map(move |g| (Some(&s.id), g))));
+            for (spec, g) in gambits {
+                match self.abilities.get(&g.ability) {
+                    None => errs.push(format!("class '{}' gambit uses unknown ability '{}'", c.id, g.ability)),
+                    Some(a) if a.class != c.id || (a.spec.is_some() && a.spec.as_ref() != spec) => {
+                        errs.push(format!("class '{}' spec {spec:?} cannot use ability '{}'", c.id, g.ability))
+                    }
+                    _ => {}
+                }
+            }
+        }
+        for a in self.abilities.values() {
+            if !self.classes.contains_key(&a.class) {
+                errs.push(format!("ability '{}' has unknown class '{}'", a.id, a.class));
+            }
+        }
+        for e in self.enemies.values() {
+            for ab in &e.abilities {
+                if let BossAbilityKind::Summon(add, _) = &ab.kind
+                    && !self.enemies.contains_key(add)
+                {
+                    errs.push(format!("enemy '{}' summons unknown enemy '{add}'", e.id));
+                }
+            }
+        }
+        for d in self.dungeons.values() {
+            for enc in &d.encounters {
+                for e in &enc.enemies {
+                    if !self.enemies.contains_key(e) {
+                        errs.push(format!("dungeon '{}' has unknown enemy '{e}'", d.id));
+                    }
+                }
             }
         }
         let gap = &self.balance.levels.xp_level_gap;

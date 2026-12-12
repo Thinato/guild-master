@@ -1,0 +1,22 @@
+// Injuries: region + affliction. Modifiers apply while healing. scar_chance leaves a
+// permanent milder version (scar_modifiers).
+[
+    (id: "broken_arm", name: "Broken arm", region: Arms, heal_days: (6, 14), severe: true,
+        modifiers: [(stat: Damage, value: -0.25), (stat: Healing, value: -0.25)],
+        scar_chance: 0.15, scar_modifiers: [(stat: Damage, value: -0.03)]),
+    (id: "broken_leg", name: "Broken leg", region: Legs, heal_days: (8, 16), severe: true,
+        modifiers: [(stat: MistakeChance, value: 0.05)],
+        scar_chance: 0.2, scar_modifiers: [(stat: MistakeChance, value: 0.01)]),
+    (id: "concussion", name: "Concussion", region: Head, heal_days: (3, 7), severe: true,
+        modifiers: [(stat: ReactionTime, value: 0.4), (stat: MistakeChance, value: 0.06)],
+        scar_chance: 0.05, scar_modifiers: [(stat: ReactionTime, value: 0.1)]),
+    (id: "deep_burn", name: "Deep burn", region: Torso, heal_days: (4, 10), severe: false,
+        modifiers: [(stat: MaxHp, value: -0.15)],
+        scar_chance: 0.25, scar_modifiers: [(stat: MaxHp, value: -0.02)]),
+    (id: "deep_cut", name: "Deep cut", region: Torso, heal_days: (2, 6), severe: false,
+        modifiers: [(stat: MaxHp, value: -0.10)], scar_chance: 0.1, scar_modifiers: []),
+    (id: "poisoned", name: "Poisoned", region: Torso, heal_days: (2, 4), severe: false,
+        modifiers: [(stat: Damage, value: -0.10), (stat: MaxHp, value: -0.05)]),
+    (id: "shaken", name: "Shaken", region: Head, heal_days: (3, 8), severe: false,
+        modifiers: [(stat: MistakeChance, value: 0.04), (stat: FleeChance, value: 0.1)]),
+]
