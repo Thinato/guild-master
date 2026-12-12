@@ -1,0 +1,46 @@
+// Classes and combat specs. Spec tags drive preferred-spec scoring (traits and gods list tags).
+[
+    (id: "warrior", name: "Warrior", weight: 1.2, armor: Plate,
+        base_hp: 140.0, hp_per_level: 14.0, base_power: 10.0, power_per_level: 1.6, base_mana: 0.0,
+        specs: [
+            (id: "bulwark", name: "Bulwark", role: Tank, tags: ["frontline", "protective", "physical"]),
+            (id: "berserker", name: "Berserker", role: Damage, tags: ["frontline", "aggressive", "physical"]),
+        ]),
+    (id: "mage", name: "Mage", weight: 1.0, armor: Cloth,
+        base_hp: 90.0, hp_per_level: 8.0, base_power: 13.0, power_per_level: 2.0, base_mana: 120.0,
+        specs: [
+            (id: "pyromancer", name: "Pyromancer", role: Damage, tags: ["ranged", "aggressive", "fire"]),
+            (id: "cryomancer", name: "Cryomancer", role: Damage, tags: ["ranged", "frost", "patient"]),
+        ]),
+    (id: "priest", name: "Priest", weight: 1.1, armor: Cloth,
+        base_hp: 95.0, hp_per_level: 8.5, base_power: 11.0, power_per_level: 1.8, base_mana: 140.0,
+        specs: [
+            (id: "light", name: "Light", role: Healer, tags: ["ranged", "healer", "holy", "protective"]),
+            (id: "shadow", name: "Shadow", role: Damage, tags: ["ranged", "shadow", "aggressive"]),
+        ]),
+    (id: "rogue", name: "Rogue", weight: 1.0, armor: Leather,
+        base_hp: 105.0, hp_per_level: 10.0, base_power: 12.5, power_per_level: 1.9, base_mana: 0.0,
+        specs: [
+            (id: "duelist", name: "Duelist", role: Damage, tags: ["frontline", "aggressive", "physical"]),
+            (id: "poisoner", name: "Poisoner", role: Damage, tags: ["frontline", "nature", "patient"]),
+        ]),
+    (id: "hunter", name: "Hunter", weight: 1.0, armor: Mail,
+        base_hp: 105.0, hp_per_level: 10.0, base_power: 12.0, power_per_level: 1.9, base_mana: 0.0,
+        specs: [
+            (id: "marksman", name: "Marksman", role: Damage, tags: ["ranged", "physical", "patient"]),
+            (id: "beastcaller", name: "Beastcaller", role: Damage, tags: ["ranged", "nature"]),
+        ]),
+    (id: "shapeshifter", name: "Shapeshifter", weight: 0.9, armor: Leather,
+        base_hp: 115.0, hp_per_level: 11.0, base_power: 11.0, power_per_level: 1.7, base_mana: 110.0,
+        specs: [
+            (id: "bearform", name: "Bearform", role: Tank, tags: ["frontline", "protective", "nature"]),
+            (id: "grovetender", name: "Grovetender", role: Healer, tags: ["ranged", "healer", "nature"]),
+            (id: "stormclaw", name: "Stormclaw", role: Damage, tags: ["frontline", "aggressive", "nature"]),
+        ]),
+    (id: "pact_caster", name: "Pact caster", weight: 0.8, armor: Cloth,
+        base_hp: 95.0, hp_per_level: 8.5, base_power: 12.5, power_per_level: 1.9, base_mana: 120.0,
+        specs: [
+            (id: "hexer", name: "Hexer", role: Damage, tags: ["ranged", "shadow", "aggressive"]),
+            (id: "soulbinder", name: "Soulbinder", role: Support, tags: ["ranged", "support", "shadow", "protective"]),
+        ]),
+]

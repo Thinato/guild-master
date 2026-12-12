@@ -1,3 +1,69 @@
+//! Headless demos for Guild Master. `gm_cli help` lists them.
+
+use std::sync::Arc;
+
+use gm_sim::ContentDb;
+
+mod people;
+
+pub struct Args {
+    pub seed: u64,
+    pub days: u64,
+    pub data: Option<String>,
+    pub verbose: bool,
+}
+
+fn parse_args(rest: &[String]) -> Result<Args, String> {
+    let mut a = Args {
+        seed: 7,
+        days: 0,
+        data: None,
+        verbose: false,
+    };
+    let mut it = rest.iter();
+    while let Some(flag) = it.next() {
+        let mut val = || it.next().cloned().ok_or(format!("{flag} needs a value"));
+        match flag.as_str() {
+            "--seed" => a.seed = val()?.parse().map_err(|e| format!("--seed: {e}"))?,
+            "--days" => a.days = val()?.parse().map_err(|e| format!("--days: {e}"))?,
+            "--data" => a.data = Some(val()?),
+            "-v" | "--verbose" => a.verbose = true,
+            other => return Err(format!("unknown flag {other}")),
+        }
+    }
+    Ok(a)
+}
+
+pub fn content(args: &Args) -> Arc<ContentDb> {
+    Arc::new(match &args.data {
+        Some(dir) => ContentDb::load_dir(std::path::Path::new(dir)).unwrap_or_else(|e| {
+            eprintln!("content error:\n{e}");
+            std::process::exit(2)
+        }),
+        None => ContentDb::builtin(),
+    })
+}
+
+const HELP: &str = "\
+gm_cli <demo> [--seed N] [--days N] [--data DIR] [-v]
+
+demos:
+  mood      M1: simulate 30 days of guild life and print mood logs
+  help      this text
+";
+
 fn main() {
-    println!("gm_cli: no demos yet");
+    let argv: Vec<String> = std::env::args().skip(1).collect();
+    let demo = argv.first().map(String::as_str).unwrap_or("help");
+    let args = match parse_args(argv.get(1..).unwrap_or(&[])) {
+        Ok(a) => a,
+        Err(e) => {
+            eprintln!("{e}\n\n{HELP}");
+            std::process::exit(2);
+        }
+    };
+    match demo {
+        "mood" => people::mood_demo(&args),
+        _ => print!("{HELP}"),
+    }
 }

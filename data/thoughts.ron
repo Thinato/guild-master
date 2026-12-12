@@ -1,0 +1,24 @@
+// Thoughts: mood value, duration in days (0 = situational, recomputed every hour),
+// stack_limit and how much each extra stack adds (fraction of the base value).
+// "{other}" in a label is replaced by the other character's name.
+[
+    // Needs
+    (id: "tired", label: "Tired", mood: -4.0, days: 0.0),
+    (id: "exhausted", label: "Exhausted", mood: -12.0, days: 0.0),
+    (id: "hungry", label: "Hungry", mood: -6.0, days: 0.0),
+    (id: "starving", label: "Starving", mood: -18.0, days: 0.0),
+    (id: "uncomfortable", label: "Uncomfortable quarters", mood: -3.0, days: 0.0),
+    (id: "miserable_quarters", label: "Miserable quarters", mood: -9.0, days: 0.0),
+    (id: "lonely", label: "Lonely", mood: -4.0, days: 0.0),
+    (id: "isolated", label: "Isolated", mood: -10.0, days: 0.0),
+    (id: "unappreciated", label: "Unappreciated", mood: -4.0, days: 0.0),
+    (id: "invisible", label: "Nobody notices me", mood: -9.0, days: 0.0),
+    (id: "spiritually_adrift", label: "Spiritually adrift", mood: -4.0, days: 0.0),
+    (id: "faith_crisis_need", label: "My god feels far away", mood: -10.0, days: 0.0),
+    // Levels and specs
+    (id: "leveled_up", label: "Reached a new level", mood: 3.0, days: 2.0, stack_limit: 3, stack_mult: 0.5),
+    (id: "playing_my_calling", label: "Playing my calling", mood: 6.0, days: 0.0),
+    (id: "forced_wrong_spec", label: "Forced into the wrong spec", mood: -8.0, days: 30.0, stack_limit: 4, stack_mult: 1.0),
+    (id: "resent_spec", label: "Still resent my spec", mood: -2.0, days: 0.0),
+    (id: "hated_spec", label: "Stuck in a spec I hate", mood: -6.0, days: 0.0),
+]

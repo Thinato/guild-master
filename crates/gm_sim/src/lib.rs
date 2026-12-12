@@ -1,1 +1,23 @@
-//! Guild Master simulation core. Engine-independent: never add an engine dependency here.
+//! Guild Master simulation core.
+//!
+//! Engine-independent: this crate must never depend on an engine crate (godot, bevy, ...).
+//! It owns every rule and all game state; presentation layers send [`sim::Command`]s and
+//! read state back.
+
+pub mod calendar;
+pub mod character;
+pub mod content;
+pub mod generate;
+pub mod ids;
+pub mod levels;
+pub mod mood;
+pub mod rng;
+pub mod sim;
+pub mod specs;
+pub mod stats;
+pub mod world;
+
+pub use character::{CharId, Character};
+pub use content::ContentDb;
+pub use sim::{Command, NewGame, Sim};
+pub use world::World;

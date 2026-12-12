@@ -1,0 +1,74 @@
+// Global balance numbers. Every tunable number lives in data/, never in code.
+(
+    calendar: (
+        days_per_season: 21,
+        seasons: ["Spring", "Summer", "Autumn", "Winter"],
+        raid_week_days: 7,
+        start_year: 412,
+    ),
+    mood: (
+        baseline: 50.0,
+        // Mental break thresholds (mood below value). Checked hourly with chance per hour.
+        minor_break: 25.0,
+        major_break: 15.0,
+        extreme_break: 5.0,
+        break_chance_per_hour: 0.01,
+    ),
+    // Needs: 0..1. Decay per in-game hour; restored by the activity table below.
+    needs: [
+        (need: Rest,        decay: 0.035, low: 0.30, low_thought: "tired",       critical: 0.10, critical_thought: "exhausted"),
+        (need: Food,        decay: 0.045, low: 0.30, low_thought: "hungry",      critical: 0.10, critical_thought: "starving"),
+        (need: Comfort,     decay: 0.015, low: 0.30, low_thought: "uncomfortable", critical: 0.10, critical_thought: "miserable_quarters"),
+        (need: Social,      decay: 0.020, low: 0.30, low_thought: "lonely",      critical: 0.10, critical_thought: "isolated"),
+        (need: Recognition, decay: 0.003, low: 0.25, low_thought: "unappreciated", critical: 0.08, critical_thought: "invisible"),
+        (need: Faith,       decay: 0.012, low: 0.30, low_thought: "spiritually_adrift", critical: 0.10, critical_thought: "faith_crisis_need"),
+    ],
+    // Daily schedule at home: one activity per hour, index = hour of day.
+    schedule: [
+        Sleep, Sleep, Sleep, Sleep, Sleep, Sleep, Sleep,
+        Eat, Work, Work, Work, Work, Eat,
+        Work, Work, Work, Work, Train,
+        Socialize, Socialize, Pray, Leisure, Sleep, Sleep,
+    ],
+    activity_restores: {
+        Sleep: [(Rest, 0.14), (Comfort, 0.01)],
+        Eat: [(Food, 0.55)],
+        Socialize: [(Social, 0.30)],
+        Pray: [(Faith, 0.45)],
+        Leisure: [(Comfort, 0.35)],
+        Work: [(Recognition, 0.005)],
+    },
+    levels: (
+        max_level: 100,
+        // XP needed to go from level L to L+1 = base * growth^(L-1).
+        xp_base: 100.0,
+        xp_growth: 1.09,
+        // Base XP for a kill = enemy_level * kill_xp_per_level, then scaled by the gap table.
+        kill_xp_per_level: 12.0,
+        boss_xp_mult: 6.0,
+        contract_xp_mult: 3.0,
+        // gap = enemy_level - character_level; the row with the highest min_gap <= gap applies.
+        xp_level_gap: [
+            (min_gap: -1000, mult: 0.0),
+            (min_gap: -9,    mult: 0.1),
+            (min_gap: -6,    mult: 0.4),
+            (min_gap: -3,    mult: 0.75),
+            (min_gap: 0,     mult: 1.0),
+            (min_gap: 2,     mult: 1.15),
+            (min_gap: 4,     mult: 1.3),
+            (min_gap: 7,     mult: 1.5),
+        ],
+        training_xp_per_hour: 10.0,
+        training_level_cap: 20,
+        level_up_recognition: 0.3,
+    ),
+    specs: (
+        unlock_level: 10,
+        respec_gold_cost: 50,
+        // Score added per matching tag when deriving a character's preferred spec.
+        trait_tag_weight: 2.0,
+        god_tag_weight: 1.5,
+        random_weight: 1.0,
+        hate_threshold: -1.5,
+    ),
+)

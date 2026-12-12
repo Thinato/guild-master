@@ -1,0 +1,15 @@
+// Name pools for generated characters. Original names only.
+(
+    first: [
+        "Hilda", "Bren", "Kael", "Ysolde", "Tamsin", "Orrin", "Maelis", "Corvin", "Edda", "Rusk",
+        "Sabine", "Thorne", "Wren", "Idris", "Petra", "Lucan", "Nessa", "Garrick", "Fen", "Isolde",
+        "Bastian", "Merrin", "Odile", "Taveth", "Rhosyn", "Dace", "Elowen", "Hal", "Juno", "Kestrel",
+        "Lorne", "Mira", "Nox", "Ottilie", "Pell", "Quill", "Roswyn", "Silas", "Teodor", "Ulla",
+        "Varo", "Wynn", "Yara", "Zeph", "Agna", "Brannoc", "Cael", "Dorrit", "Eskil", "Frey",
+    ],
+    family: [
+        "Stonebrow", "Ashgrove", "Kettlewick", "Marrowind", "Thistledown", "Ironvale", "Duskmere",
+        "Harrowgate", "Brightwater", "Coldbrook", "Fernsby", "Grimsholt", "Hollowell", "Larkspur",
+        "Mossbank", "Oakhallow", "Quarrystone", "Redfern", "Saltmarsh", "Underhill",
+    ],
+)

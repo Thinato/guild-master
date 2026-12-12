@@ -1,0 +1,14 @@
+// Timed effects (buffs, debuffs, blessings, curses). They only modify existing stats.
+// Stat modifiers are additive deltas: Damage: 0.1 means +10% damage.
+[
+    (
+        id: "half_hearted",
+        name: "Half-hearted",
+        desc: "Playing a spec they did not want: more mistakes, slower reactions.",
+        days: 30.0,
+        modifiers: [
+            (stat: MistakeChance, value: 0.06),
+            (stat: ReactionTime, value: 0.4),
+        ],
+    ),
+]
