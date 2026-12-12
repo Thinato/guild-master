@@ -3,5 +3,7 @@
 [
     (id: "copper_vein", name: "Copper vein", profession: "mining", level: 10, material: "copper_ore", yield: (2, 4)),
     (id: "iron_vein", name: "Iron vein", profession: "mining", level: 30, material: "iron_ore", yield: (2, 4), rare: Some(("rough_gem", 0.05))),
+    (id: "emberroot_patch", name: "Emberroot patch", profession: "herbalism", level: 20, material: "emberroot", yield: (2, 4)),
+    (id: "mushroom_bed", name: "Mushroom bed", profession: "herbalism", level: 5, material: "cave_mushroom", yield: (3, 6)),
     (id: "emberite_vein", name: "Emberite vein", profession: "mining", level: 60, material: "emberite_ore", yield: (2, 3), rare: Some(("rough_gem", 0.15))),
 ]

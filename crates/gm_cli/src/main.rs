@@ -8,6 +8,7 @@ mod balance;
 mod combat;
 mod crafting;
 mod faith;
+mod hall;
 mod loot;
 mod people;
 mod slice;
@@ -62,6 +63,7 @@ demos:
   story     M7: half a year under a storyteller (chronicler | hearth_keeper | trickster)
   balance   tuning: win rates vs each boss by level and gear
   slice     the vertical slice played by an automated guild master (dungeon -> forge -> raid)
+  hall      M10: rooms, stations, upgrades, spoilage, wages and packed supplies
   help      this text
 ";
 
@@ -85,6 +87,7 @@ fn main() {
         "story" => story::story_demo(&args),
         "balance" => balance::balance_demo(&args),
         "slice" => slice::slice_demo(&args),
+        "hall" => hall::hall_demo(&args),
         _ => print!("{HELP}"),
     }
 }

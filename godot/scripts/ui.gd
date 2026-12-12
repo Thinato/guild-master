@@ -6,13 +6,25 @@ signal speed_changed(speed: int)
 signal member_selected(id: int)
 signal command(json: String)
 signal open_expedition
+signal build_requested(kind: String, w: int, h: int)
 
 var info_label: Label
 var tide_label: Label
 var roster: ItemList
 var roster_ids: Array = []
 var detail: RichTextLabel
+var tabs: TabContainer
 var spec_box: HBoxContainer
+var hall_room_text: RichTextLabel
+var hall_room_buttons: HBoxContainer
+var build_box: VBoxContainer
+var wage_spin: SpinBox
+var packing_box: GridContainer
+var packing_spins := {}
+var work_grid: GridContainer
+var work_key := ""
+var hall_key := ""
+var selected_room := 0
 var guild_text: RichTextLabel
 var forge_box: GridContainer
 var forge_built := false
@@ -98,8 +110,10 @@ func _build_tabs() -> void:
 	p.offset_top = 50
 	p.offset_left = -440
 	p.offset_bottom = -190
-	var tabs := TabContainer.new()
+	tabs = TabContainer.new()
 	p.add_child(tabs)
+	# The work grid needs room: widen the panel while it's open.
+	tabs.tab_changed.connect(func(i): p.offset_left = -800 if tabs.get_tab_title(i) == "Work" else -440)
 	var char_tab := VBoxContainer.new()
 	char_tab.name = "Character"
 	tabs.add_child(char_tab)
@@ -134,12 +148,159 @@ func _build_tabs() -> void:
 	guild_text.bbcode_enabled = true
 	guild_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	guild_tab.add_child(guild_text)
+	_build_hall_tab(tabs)
+	var work_scroll := ScrollContainer.new()
+	work_scroll.name = "Work"
+	tabs.add_child(work_scroll)
+	work_grid = GridContainer.new()
+	work_scroll.add_child(work_grid)
 	var mem := ScrollContainer.new()
 	mem.name = "Memorial"
 	tabs.add_child(mem)
 	memorial_box = VBoxContainer.new()
 	memorial_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mem.add_child(memorial_box)
+
+
+func _build_hall_tab(tabs: TabContainer) -> void:
+	var scroll := ScrollContainer.new()
+	scroll.name = "Hall"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	tabs.add_child(scroll)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(v)
+	hall_room_text = RichTextLabel.new()
+	hall_room_text.bbcode_enabled = true
+	hall_room_text.fit_content = true
+	hall_room_text.custom_minimum_size = Vector2(420, 0)
+	v.add_child(hall_room_text)
+	hall_room_buttons = HBoxContainer.new()
+	v.add_child(hall_room_buttons)
+	var bl := Label.new()
+	bl.text = "\nBuild (then click a spot in the hall; right-click cancels):"
+	v.add_child(bl)
+	build_box = VBoxContainer.new()
+	v.add_child(build_box)
+	var wl := HBoxContainer.new()
+	v.add_child(wl)
+	var wlab := Label.new()
+	wlab.text = "\nWeekly wage per member:"
+	wl.add_child(wlab)
+	wage_spin = SpinBox.new()
+	wage_spin.max_value = 500
+	wage_spin.value_changed.connect(func(val): command.emit(JSON.stringify({"type": "SetWage", "gold": int(val)})))
+	wl.add_child(wage_spin)
+	var pl := Label.new()
+	pl.text = "\nPacked per party member on expeditions (in stock):"
+	v.add_child(pl)
+	packing_box = GridContainer.new()
+	packing_box.columns = 2
+	v.add_child(packing_box)
+
+
+func _update_hall(snap: Dictionary) -> void:
+	var h: Dictionary = snap["hall"]
+	var key := str(selected_room) + "|" + str(int(snap["gold"]))
+	for r in h["rooms"]:
+		key += "|%d:%d" % [int(r["id"]), int(r["tier"])]
+	if key != hall_key:
+		hall_key = key
+		for c in hall_room_buttons.get_children():
+			c.queue_free()
+		var room := {}
+		for r in h["rooms"]:
+			if int(r["id"]) == selected_room:
+				room = r
+		if room.is_empty():
+			hall_room_text.text = "[b]Rooms[/b]: %d. Click a room in the hall to inspect it.\nStorehouse holds %d of each material." % [h["rooms"].size(), int(h["capacity"])]
+		else:
+			var t := "[b]%s[/b] — %s (tier %d)\n" % [room["name"], room["tier_name"], int(room["tier"]) + 1]
+			if room["activities"].size() > 0:
+				t += "Used for: %s\n" % ", ".join(room["activities"])
+			if room["stations"].size() > 0:
+				t += "Stations: %s (best quality: %s)\n" % [", ".join(room["stations"]), room["quality_ceiling"]]
+			hall_room_text.text = t
+			var rid := int(room["id"])
+			if room["upgrade"]:
+				var up := Button.new()
+				var u: Array = room["upgrade"]
+				up.text = "Upgrade to %s (%d gold%s)" % [u[0], int(u[1]), (", " + u[2]) if u[2] != "" else ""]
+				up.pressed.connect(func(): command.emit(JSON.stringify({"type": "UpgradeRoom", "room": rid})))
+				hall_room_buttons.add_child(up)
+			var dm := Button.new()
+			dm.text = "Demolish"
+			dm.pressed.connect(func(): command.emit(JSON.stringify({"type": "DemolishRoom", "room": rid})))
+			hall_room_buttons.add_child(dm)
+	if build_box.get_child_count() == 0:
+		for k in h["catalog"]:
+			var b := Button.new()
+			b.text = "%s (%dx%d) — %d gold%s" % [k["name"], int(k["w"]), int(k["h"]), int(k["cost"]), (", " + k["materials"]) if k["materials"] != "" else ""]
+			b.tooltip_text = k["desc"]
+			var kid: String = k["id"]
+			var kw := int(k["w"])
+			var kh := int(k["h"])
+			b.pressed.connect(func(): build_requested.emit(kid, kw, kh))
+			build_box.add_child(b)
+		for p in h["packing"]:
+			var l := Label.new()
+			packing_box.add_child(l)
+			var s := SpinBox.new()
+			s.max_value = 5
+			var mid: String = p[0]
+			s.value_changed.connect(func(val): command.emit(JSON.stringify({"type": "SetPacking", "material": mid, "per_member": int(val)})))
+			packing_box.add_child(s)
+			packing_spins[mid] = [l, s]
+	wage_spin.set_value_no_signal(h["wage"])
+	wage_spin.tooltip_text = "Members expect about %d at their level." % int(h["expected_wage"])
+	for p in h["packing"]:
+		var pair: Array = packing_spins.get(p[0], [])
+		if pair.size() == 2:
+			pair[0].text = "%s (%d)" % [p[1], int(p[3])]
+			pair[1].set_value_no_signal(p[2])
+
+
+func _update_work(snap: Dictionary) -> void:
+	var h: Dictionary = snap["hall"]
+	var key := ""
+	for row in h["work_grid"]:
+		key += str(row)
+	if key == work_key:
+		return
+	work_key = key
+	for c in work_grid.get_children():
+		c.queue_free()
+	var profs: Array = h["work_professions"]
+	work_grid.columns = profs.size() + 1
+	var corner := Label.new()
+	corner.text = "level·priority"
+	corner.tooltip_text = "Click to cycle priority: 1 = first, 4 = last, - = never."
+	work_grid.add_child(corner)
+	for p in profs:
+		var l := Label.new()
+		l.text = p[1].substr(0, 7)
+		l.tooltip_text = p[1]
+		work_grid.add_child(l)
+	for row in h["work_grid"]:
+		var n := Label.new()
+		n.text = row["name"]
+		work_grid.add_child(n)
+		var who := int(row["id"])
+		for cell in row["cells"]:
+			var b := Button.new()
+			var prio := int(cell[2])
+			b.text = "%d·%s" % [int(cell[1]), str(prio) if prio > 0 else "-"]
+			b.tooltip_text = "Level %d, %s. Click to change priority." % [int(cell[1]), cell[3].to_lower()]
+			if cell[3] == "Burning":
+				b.modulate = Color(1.0, 0.75, 0.4)
+			elif cell[3] == "Interested":
+				b.modulate = Color(1.0, 0.95, 0.7)
+			elif cell[3] == "Averse":
+				b.modulate = Color(0.7, 0.7, 0.9)
+			var prof: String = cell[0]
+			var nxt := (prio + 1) % 5
+			b.pressed.connect(func(): command.emit(JSON.stringify({"type": "SetWorkPriority", "who": who, "profession": prof, "priority": nxt})))
+			work_grid.add_child(b)
 
 
 func _build_log() -> void:
@@ -184,6 +345,8 @@ func update(snap: Dictionary) -> void:
 	_update_detail(snap)
 	_update_guild(snap)
 	_update_memorial(snap)
+	_update_hall(snap)
+	_update_work(snap)
 	_update_log(snap)
 
 
@@ -370,3 +533,7 @@ func show_report(lines: Array) -> void:
 	b.text = "Back to the hall"
 	b.pressed.connect(func(): p.queue_free())
 	v.add_child(b)
+
+
+func select_tab(i: int) -> void:
+	tabs.current_tab = i

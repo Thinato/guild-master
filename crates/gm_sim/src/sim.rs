@@ -69,6 +69,30 @@ pub enum Command {
     },
     /// Hand every unused vault item to the member it upgrades most.
     AutoEquipVault,
+    BuildRoom {
+        kind: String,
+        x: i32,
+        y: i32,
+    },
+    UpgradeRoom {
+        room: u32,
+    },
+    DemolishRoom {
+        room: u32,
+    },
+    MoveRoom {
+        room: u32,
+        x: i32,
+        y: i32,
+    },
+    /// Supplies packed per party member (0 = don't pack).
+    SetPacking {
+        material: String,
+        per_member: u32,
+    },
+    SetWage {
+        gold: i64,
+    },
     StartExpedition {
         spec: ExpeditionCommand,
     },
@@ -116,6 +140,7 @@ impl Sim {
         let mut world = World::new(opts.seed);
         world.gold = opts.starting_gold;
         world.guild_name = opts.guild_name.clone();
+        crate::hall::init(&mut world, &content);
         crate::storyteller::init(&mut world, &content, &opts.storyteller).unwrap_or_else(|_| {
             crate::storyteller::init(&mut world, &content, "chronicler").expect("default storyteller")
         });
@@ -205,6 +230,21 @@ impl Sim {
                 crate::items::equip(w, c, who, item);
                 Ok(())
             }
+            Command::BuildRoom { kind, x, y } => crate::hall::build(w, c, &kind, x, y).map(|_| ()),
+            Command::UpgradeRoom { room } => crate::hall::upgrade(w, c, room),
+            Command::DemolishRoom { room } => crate::hall::demolish(w, c, room),
+            Command::MoveRoom { room, x, y } => crate::hall::move_room(w, c, room, x, y),
+            Command::SetPacking { material, per_member } => {
+                if c.materials.get(&material).and_then(|m| m.supply).is_none() {
+                    return Err(format!("{material} is not a supply"));
+                }
+                w.packing.insert(material, per_member);
+                Ok(())
+            }
+            Command::SetWage { gold } => {
+                w.wage = gold.max(0);
+                Ok(())
+            }
             Command::AutoEquipVault => {
                 crate::items::auto_equip_vault(w, c);
                 Ok(())
@@ -244,10 +284,12 @@ impl Sim {
                 crate::professions::work_hour(w, c, id);
             }
             if w.chars[id].activity == Activity::Pray {
-                crate::faith::deed(w, c, id, crate::content::Deed::Pray, 1.0);
+                let temple = crate::hall::restore_mult(w, c, Activity::Pray);
+                crate::faith::deed(w, c, id, crate::content::Deed::Pray, temple);
             }
             if w.chars[id].activity == Activity::Train && w.chars[id].level < c.balance.levels.training_level_cap {
-                crate::levels::grant_xp(w, c, id, c.balance.levels.training_xp_per_hour);
+                let yard = crate::hall::restore_mult(w, c, Activity::Train);
+                crate::levels::grant_xp(w, c, id, c.balance.levels.training_xp_per_hour * yard);
             }
             crate::mood::refresh(w, c, id);
         }
@@ -261,6 +303,7 @@ impl Sim {
             crate::injury::daily(w, c);
             crate::professions::daily_medicine(w, c);
             crate::storyteller::daily(w, c);
+            crate::hall::daily(w, c);
         }
     }
 

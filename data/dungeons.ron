@@ -10,7 +10,7 @@
             (name: "The Great Forge", enemies: ["forgemaster_ulgrin"]),
         ],
         // Resource table: (node, after which encounter it can be reached).
-        nodes: [("copper_vein", 0), ("iron_vein", 0), ("iron_vein", 1), ("emberite_vein", 1), ("copper_vein", 2)],
+        nodes: [("copper_vein", 0), ("iron_vein", 0), ("mushroom_bed", 0), ("iron_vein", 1), ("emberite_vein", 1), ("emberroot_patch", 1), ("copper_vein", 2), ("mushroom_bed", 2)],
     ),
     (
         id: "furnace_lair", name: "The Furnace Lair", kind: Raid, level: 20, party: (8, 10),

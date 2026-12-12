@@ -282,7 +282,7 @@
         applicant_relative_chance: 0.3,
         recent_loss_days: 30,
         caravan_sell_fraction: 0.5,
-        caravan_buys: [("copper_ore", 10, 3), ("iron_ore", 8, 6)],
+        caravan_buys: [("copper_ore", 10, 3), ("iron_ore", 8, 6), ("linen", 10, 3)],
         festival_mood: 6.0,
         plague_victims: (1, 3),
         fire_stock_loss: 0.3,
@@ -298,5 +298,24 @@
         sulk_hours: 30,
         break_cooldown_days: 6,
         extreme_defect_chance: 0.5,
+    ),
+    hall: (
+        // Need restoration for an activity whose room the hall lacks.
+        missing_room_mult: 0.5,
+        // Weekly wages: what members expect per character level, and what the guild pays.
+        expected_wage_per_level: 0.8,
+        starting_wage: 8,
+        // What's in the storehouse on day one.
+        starting_stock: [("hearty_stew", 12), ("bandage", 10), ("linen", 10), ("cave_mushroom", 9), ("copper_ore", 10)],
+        underpaid_ratio: 0.7,
+        paid_well_ratio: 1.3,
+        // Default packing per party member for expeditions (consumable -> count).
+        default_packing: [("hearty_stew", 1), ("fire_ward_flask", 1), ("bandage", 1), ("repair_kit", 1)],
+        // The same shortage is only reported again after this many days.
+        alert_cooldown_days: 7,
+        bandage_death_mult: 0.5,
+        repair_kit_points: 40.0,
+        repair_kit_threshold: 75.0,
+        demolish_refund: 0.5,
     ),
 )

@@ -90,6 +90,75 @@ pub struct Balance {
     pub loot: LootBalance,
     pub professions: ProfessionBalance,
     pub story: StoryBalance,
+    pub hall: HallBalance,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HallBalance {
+    pub missing_room_mult: f32,
+    pub expected_wage_per_level: f32,
+    pub starting_wage: i64,
+    pub starting_stock: Vec<(String, u32)>,
+    pub underpaid_ratio: f32,
+    pub paid_well_ratio: f32,
+    pub default_packing: Vec<(String, u32)>,
+    pub alert_cooldown_days: i64,
+    pub bandage_death_mult: f32,
+    pub repair_kit_points: f32,
+    pub repair_kit_threshold: f32,
+    pub demolish_refund: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum SupplyKind {
+    Food,
+    Flask,
+    Bandage,
+    RepairKit,
+}
+
+fn one_f() -> f32 {
+    1.0
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RoomTier {
+    pub name: String,
+    #[serde(default)]
+    pub cost: i64,
+    #[serde(default)]
+    pub materials: Vec<(String, u32)>,
+    pub restore_mult: f32,
+    #[serde(default)]
+    pub quality_ceiling: Option<Quality>,
+    #[serde(default)]
+    pub capacity: u32,
+    #[serde(default = "one_f")]
+    pub spoil_mult: f32,
+    #[serde(default)]
+    pub thought: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RoomDef {
+    pub id: String,
+    pub name: String,
+    pub size: (i32, i32),
+    #[serde(default)]
+    pub activities: Vec<Activity>,
+    #[serde(default)]
+    pub stations: Vec<String>,
+    pub build_cost: i64,
+    #[serde(default)]
+    pub build_materials: Vec<(String, u32)>,
+    pub tiers: Vec<RoomTier>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RoomsFile {
+    pub grid: (i32, i32),
+    pub start: Vec<(String, i32, i32)>,
+    pub rooms: Vec<RoomDef>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -263,6 +332,10 @@ pub struct MaterialDef {
     pub value: i64,
     #[serde(default)]
     pub effect: Option<String>,
+    #[serde(default)]
+    pub spoil_per_day: f32,
+    #[serde(default)]
+    pub supply: Option<SupplyKind>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -902,6 +975,9 @@ pub struct ContentDb {
     pub storytellers: BTreeMap<String, StorytellerDef>,
     pub events: BTreeMap<String, EventDef>,
     pub rivals: BTreeMap<String, RivalDef>,
+    pub rooms: BTreeMap<String, RoomDef>,
+    pub hall_grid: (i32, i32),
+    pub hall_start: Vec<(String, i32, i32)>,
     pub names: NameLists,
 }
 
@@ -937,6 +1013,7 @@ content_files!(
     "storytellers.ron",
     "events.ron",
     "rivals.ron",
+    "rooms.ron",
     "names.ron"
 );
 
@@ -965,7 +1042,8 @@ has_id!(
     RecipeDef,
     StorytellerDef,
     EventDef,
-    RivalDef
+    RivalDef,
+    RoomDef
 );
 
 fn parse<T: for<'de> Deserialize<'de>>(file: &str, src: &str) -> Result<T, String> {
@@ -1003,7 +1081,11 @@ impl ContentDb {
 
     pub fn from_sources(mut read: impl FnMut(&str) -> Result<String, String>) -> Result<ContentDb, String> {
         let items: ItemsFile = parse("items.ron", &read("items.ron")?)?;
+        let rooms: RoomsFile = parse("rooms.ron", &read("rooms.ron")?)?;
         let db = ContentDb {
+            hall_grid: rooms.grid,
+            hall_start: rooms.start,
+            rooms: index("rooms.ron", rooms.rooms)?,
             items: index("items.ron", items.items)?,
             affixes: index("items.ron", items.affixes)?,
             sets: index("items.ron", items.sets)?,
@@ -1175,6 +1257,49 @@ impl ContentDb {
         for (m, _, _) in &self.balance.story.caravan_buys {
             if !self.materials.contains_key(m) {
                 errs.push(format!("balance.story.caravan_buys: unknown material '{m}'"));
+            }
+        }
+        for r in self.rooms.values() {
+            if r.tiers.is_empty() {
+                errs.push(format!("room '{}' has no tiers", r.id));
+            }
+            for st in &r.stations {
+                if !self.professions.contains_key(st) {
+                    errs.push(format!("room '{}' has unknown station profession '{st}'", r.id));
+                }
+            }
+            let mats = r.build_materials.iter().chain(r.tiers.iter().flat_map(|t| &t.materials));
+            for (m, _) in mats {
+                if !self.materials.contains_key(m) {
+                    errs.push(format!("room '{}' needs unknown material '{m}'", r.id));
+                }
+            }
+            for t in r.tiers.iter().filter_map(|t| t.thought.as_ref()) {
+                if !self.thoughts.contains_key(t) {
+                    errs.push(format!("room '{}' uses unknown thought '{t}'", r.id));
+                }
+            }
+        }
+        for (k, _, _) in &self.hall_start {
+            if !self.rooms.contains_key(k) {
+                errs.push(format!("rooms.ron start uses unknown room '{k}'"));
+            }
+        }
+        for m in self.materials.values() {
+            if let Some(e) = &m.effect
+                && !self.effects.contains_key(e)
+            {
+                errs.push(format!("material '{}' has unknown effect '{e}'", m.id));
+            }
+        }
+        for (m, _) in &self.balance.hall.starting_stock {
+            if !self.materials.contains_key(m) {
+                errs.push(format!("balance.hall.starting_stock: unknown material '{m}'"));
+            }
+        }
+        for (m, _) in &self.balance.hall.default_packing {
+            if self.materials.get(m).and_then(|d| d.supply).is_none() {
+                errs.push(format!("balance.hall.default_packing: '{m}' is not a supply"));
             }
         }
         if self.storytellers.is_empty() {

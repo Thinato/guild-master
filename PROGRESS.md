@@ -1,7 +1,7 @@
 # Progress
 
 ## Current milestone
-Vertical slice complete (end of M9). Next: M10 — Hall building
+M10 done. Next: M11 — Saves and modding
 
 ## Done
 - M0: Cargo workspace (`gm_sim`, `gm_cli`, `gm_godot`), CI (fmt, clippy -D warnings, tests,
@@ -90,14 +90,27 @@ Vertical slice complete (end of M9). Next: M10 — Hall building
   kill XP 4/level, starting levels 10-15, founders start in their preferred spec.
   `gm_cli slice` plays the loop headless; `tests/slice.rs` asserts it; PLAYING.md written.
 
+- M10: `data/rooms.ron` (grid, starting layout, 11 room kinds with tiers: activities,
+  stations, quality ceilings, storehouse capacity/spoilage, impressiveness thoughts).
+  `hall.rs`: build / upgrade / demolish / move with overlap + bounds + gold/material costs,
+  need restoration scaled by room tier (missing room = 0.5x + "no proper room" thought),
+  temple scales prayer favor, training yard scales training XP, infirmary scales medicine,
+  crafting needs a station room and is capped at its quality ceiling, storehouse cap per
+  material + spoilage (weekly summary), stockpile alerts (deduped by short-item set),
+  weekly wages vs expected (unpaid/underpaid/paid well), expedition packing (food/flask
+  effects per member, bandages halve a downed ally's death chance, repair kits between
+  fights, leftovers return home). New supply content: emberroot + mushroom nodes, stew,
+  fire ward flask, bandages (linen from caravans). Snapshot `hall` (rooms, catalog, work
+  grid, packing, wage, capacity). Godot: rooms rendered from data, room picking, build mode
+  with ghost placement, Hall tab (room details, upgrade/demolish, build catalog, wage,
+  packing), Work tab (priority grid; panel widens). Demo: `gm_cli hall`.
+
 ## Next
-- M10 — Hall building: room placement, crafting stations, work grid UI, stockpiles,
-  supply chain (consumables packed for expeditions, spoilage).
-- M11 — Saves and modding: versioned compressed saves (World is serde already; relations
-  map uses struct keys: use RON or a seq for JSON), commitment mode, mod folders
-  (`ContentDb::load_dir` exists).
-- Polish ideas: work priority grid UI, master-looter assignment UI (pending loot exists in
-  snapshot; bridge sets auto_loot=true), officer roles, difficulty presets.
+- M11 — Saves and modding: versioned compressed saves (World is serde; relations map has
+  struct keys -> serialize as a seq or use RON), commitment mode vs reload-anytime, load a
+  mod folder of RON files over the builtin content (`ContentDb::load_dir` exists; needs
+  merge/override semantics), save/load commands through the bridge + UI buttons.
+- Polish: master-looter assignment UI, officer roles, difficulty presets.
 
 ## Gotchas
 - Godot: run `godot --headless --path godot --import` after adding scripts; macOS has no

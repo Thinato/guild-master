@@ -91,4 +91,15 @@
     (id: "witnessed_tantrum", label: "{other} threw a tantrum", mood: -2.0, days: 2.0),
     (id: "had_breakdown", label: "Had a breakdown", mood: 4.0, days: 2.0),
     (id: "defended_hall", label: "Defended the hall", mood: 5.0, days: 4.0),
+    // Hall and economy
+    (id: "slept_bunk_room", label: "Slept in a cramped bunk room", mood: -2.0, days: 0.5),
+    (id: "slept_fine_quarters", label: "Slept in fine quarters", mood: 4.0, days: 0.5),
+    (id: "ate_great_hall", label: "Ate in the great hall", mood: 3.0, days: 0.5),
+    (id: "prayed_in_temple", label: "Prayed in a proper temple", mood: 2.0, days: 0.5),
+    (id: "evening_in_tavern", label: "A good evening in the tavern hall", mood: 3.0, days: 0.5),
+    (id: "no_room", label: "The hall has no proper room for that", mood: -3.0, days: 0.5),
+    (id: "unpaid", label: "The guild didn't pay me", mood: -10.0, days: 7.0),
+    (id: "underpaid", label: "Underpaid", mood: -4.0, days: 7.0),
+    (id: "paid_well", label: "Paid well", mood: 3.0, days: 7.0),
+    (id: "went_without_supplies", label: "Went into a fight without supplies", mood: -3.0, days: 2.0),
 ]

@@ -3,6 +3,12 @@
 [
     (id: "craft_repair_kit", name: "Repair kit", profession: "blacksmithing", level: 5, hours: 2.0,
         inputs: [("copper_ore", 2)], output: Material("repair_kit", 1)),
+    (id: "cook_hearty_stew", name: "Hearty stew", profession: "cooking", level: 5, hours: 2.0,
+        inputs: [("cave_mushroom", 3)], output: Material("hearty_stew", 4)),
+    (id: "brew_fire_ward", name: "Flask of Fire Ward", profession: "alchemy", level: 25, hours: 3.0,
+        inputs: [("emberroot", 3)], output: Material("fire_ward_flask", 2)),
+    (id: "sew_bandages", name: "Bandages", profession: "tailoring", level: 1, hours: 1.0,
+        inputs: [("linen", 2)], output: Material("bandage", 3)),
     (id: "craft_iron_blade", name: "Iron Blade", profession: "blacksmithing", level: 20, hours: 4.0,
         inputs: [("iron_ore", 4), ("copper_ore", 1)], output: Item("iron_blade")),
     (id: "craft_iron_cuirass", name: "Iron Cuirass", profession: "blacksmithing", level: 25, hours: 5.0,

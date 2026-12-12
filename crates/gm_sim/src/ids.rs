@@ -78,6 +78,11 @@ ids!(THOUGHTS, thought {
     WITNESSED_TANTRUM = "witnessed_tantrum",
     HAD_BREAKDOWN = "had_breakdown",
     DEFENDED_HALL = "defended_hall",
+    NO_ROOM = "no_room",
+    UNPAID = "unpaid",
+    UNDERPAID = "underpaid",
+    PAID_WELL = "paid_well",
+    WENT_WITHOUT_SUPPLIES = "went_without_supplies",
 });
 
 ids!(EFFECTS, effect {

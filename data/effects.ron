@@ -11,6 +11,11 @@
             (stat: ReactionTime, value: 0.4),
         ],
     ),
+    // Supplies
+    (id: "well_fed", name: "Well fed", desc: "A hearty meal before the fight.", days: 1.0,
+        modifiers: [(stat: MaxHp, value: 0.08), (stat: ManaRegen, value: 0.25)]),
+    (id: "fire_ward", name: "Fire Ward", desc: "A flask that dulls the flames.", days: 1.0,
+        modifiers: [(stat: Resist, value: 0.15, domain: Fire)]),
     // Blessings
     (id: "solmara_radiance", name: "Radiance of Solmara", desc: "Stronger heals and fire.", days: 5.0,
         modifiers: [(stat: Healing, value: 0.25), (stat: Damage, value: 0.20, domain: Some(Fire))]),

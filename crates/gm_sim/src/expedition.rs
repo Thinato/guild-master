@@ -40,6 +40,8 @@ pub struct Expedition {
     pub log: Vec<String>,
     pub outcome: Option<Outcome>,
     pub reports: Vec<BattleReport>,
+    /// Packed consumables still carried.
+    pub supplies: BTreeMap<String, u32>,
 }
 
 fn place_name(content: &ContentDb, dungeon: &str) -> String {
@@ -87,6 +89,7 @@ impl Expedition {
             world.chars[c].activity = Activity::Expedition;
         }
         crate::relations::apply_party_thoughts(world, content, &spec.party);
+        let (supplies, packed) = crate::hall::pack(world, content, &spec.party);
         let d = &content.dungeons[&spec.dungeon];
         let names: Vec<String> = spec.party.iter().map(|&c| world.chars[c].name.clone()).collect();
         let text = format!("An expedition sets out for {}: {}.", d.name, names.join(", "));
@@ -100,7 +103,11 @@ impl Expedition {
             log: vec![text],
             outcome: None,
             reports: Vec::new(),
+            supplies,
         };
+        if !packed.is_empty() {
+            e.log.push(format!("Packed: {packed}."));
+        }
         e.begin_fight(world, content);
         Ok(e)
     }
@@ -134,8 +141,15 @@ impl Expedition {
 
     fn end_fight(&mut self, world: &mut World, content: &ContentDb) {
         let place = place_name(content, &self.spec.dungeon);
-        let battle = self.battle.as_ref().expect("battle");
+        let bandages = crate::hall::supply_count(content, &self.supplies, crate::content::SupplyKind::Bandage);
+        let battle = self.battle.as_mut().expect("battle");
+        battle.field_care = bandages;
+        let battle = &*battle;
         let rep = combat::resolve(world, content, battle, &place);
+        crate::hall::take_supply(content, &mut self.supplies, crate::content::SupplyKind::Bandage, rep.bandages_used);
+        if rep.bandages_used > 0 {
+            self.log.push(format!("Bandaged {} of the fallen in the field.", rep.bandages_used));
+        }
         let outcome = battle.outcome;
         self.log.extend(rep.lines.iter().cloned());
         self.reports.push(rep);
@@ -146,6 +160,11 @@ impl Expedition {
         self.gather_after(world, content, self.encounter);
         if self.encounter + 1 >= d.encounters.len() {
             return self.finish(world, content, Outcome::Victory);
+        }
+        let alive = self.alive_party(world);
+        let kits = crate::hall::use_repair_kits(world, content, &alive, &mut self.supplies);
+        if kits > 0 {
+            self.log.push(format!("Used {kits} repair kit(s) between fights."));
         }
         self.encounter += 1;
         self.phase = Phase::Between;
@@ -212,7 +231,7 @@ impl Expedition {
         self.phase = Phase::Done;
         self.outcome = Some(outcome);
         let d = &content.dungeons[&self.spec.dungeon];
-        for (m, n) in &self.haul {
+        for (m, n) in self.haul.iter().chain(&self.supplies) {
             *world.stockpile.entry(m.clone()).or_default() += n;
         }
         for &c in &self.spec.party {

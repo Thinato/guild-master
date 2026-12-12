@@ -193,6 +193,8 @@ pub struct CraftOutcome {
 /// Attempt a recipe now. Consumes inputs (lost on failure). Errors if inputs are missing.
 pub fn craft(world: &mut World, content: &ContentDb, who: CharId, recipe: &str) -> Result<CraftOutcome, String> {
     let def = content.recipes.get(recipe).ok_or_else(|| format!("unknown recipe {recipe}"))?.clone();
+    let ceiling = crate::hall::station_ceiling(world, content, &def.profession)
+        .ok_or_else(|| format!("the hall has no station for {}", content.professions[&def.profession].name))?;
     if !has_inputs(world, content, recipe) {
         return Err(format!("not enough materials for {}", def.name));
     }
@@ -208,7 +210,7 @@ pub fn craft(world: &mut World, content: &ContentDb, who: CharId, recipe: &str) 
                 let craft_q = prof_stat(world, content, who, &def.profession, Stat::CraftQuality);
                 let margin = skill(&world.chars[who], &def.profession).level as f32 - def.level as f32
                     + craft_q * content.balance.professions.craft_quality_margin;
-                let q = roll_quality(world, content, margin);
+                let q = roll_quality(world, content, margin).min(ceiling);
                 let verb = if def.profession == "blacksmithing" { "Forged" } else { "Made" };
                 let id = items::create(world, content, i, q, format!("{verb} by {name}."));
                 world.items[id].maker = Some(who);
@@ -310,6 +312,7 @@ pub fn work_hour(world: &mut World, content: &ContentDb, who: CharId) {
                     // Don't gamble scarce materials on work you'll probably botch.
                     let gap = r.level as i32 - skill(&world.chars[who], &prof).level as i32;
                     r.profession == prof
+                        && crate::hall::station_ceiling(world, content, &prof).is_some()
                         && odds(content, gap).0 >= content.balance.professions.min_order_success
                         && order_wanted(world, content, o)
                         && has_inputs(world, content, &o.recipe)
@@ -367,7 +370,8 @@ pub fn best_medic(world: &World, group: &[CharId]) -> Option<(CharId, u32)> {
 pub fn daily_medicine(world: &mut World, content: &ContentDb) {
     let home: Vec<CharId> = world.ids_where(|c| c.is_active() && c.activity != crate::content::Activity::Expedition);
     let Some((medic, level)) = best_medic(world, &home) else { return };
-    let bonus = level as f32 / 100.0 * content.balance.professions.medicine_heal_bonus;
+    let infirmary = crate::hall::restore_mult(world, content, crate::content::Activity::Recovering);
+    let bonus = level as f32 / 100.0 * content.balance.professions.medicine_heal_bonus * infirmary;
     let mut treated = 0;
     for id in world.ids_where(|c| c.is_alive() && c.injuries.iter().any(|i| i.days_left.is_some())) {
         for inj in world.chars[id].injuries.iter_mut() {
@@ -420,6 +424,7 @@ mod tests {
     fn smith(level: u32) -> (ContentDb, World, CharId) {
         let content = ContentDb::builtin();
         let mut w = World::new(9);
+        crate::hall::init(&mut w, &content);
         let id = generate::spawn_random(&mut w, &content, &Spawn::adult(10));
         let c = &mut w.chars[id];
         c.traits.clear();

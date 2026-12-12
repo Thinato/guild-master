@@ -200,6 +200,8 @@ pub struct Battle {
     pub covers: Vec<(usize, usize)>,
     pub rage_quits: Vec<(usize, usize)>,
     pub kills: Vec<(usize, usize)>,
+    /// Bandages the party carries for the downed (set by the expedition before resolving).
+    pub field_care: u32,
     #[serde(skip)]
     enemy_defs: BTreeMap<String, crate::content::EnemyDef>,
     #[serde(skip)]
@@ -380,6 +382,7 @@ impl Battle {
             covers: Vec::new(),
             rage_quits: Vec::new(),
             kills: Vec::new(),
+            field_care: 0,
             enemy_defs: content.enemies.clone(),
             ability_defs: content.abilities.clone(),
         };
@@ -1101,6 +1104,7 @@ pub struct BattleReport {
     pub saved_by_god: Vec<CharId>,
     pub injured: Vec<CharId>,
     pub boss_killed: Option<String>,
+    pub bandages_used: u32,
     pub lines: Vec<String>,
 }
 
@@ -1207,7 +1211,12 @@ pub fn resolve(world: &mut World, content: &ContentDb, battle: &Battle, place: &
     }
     for u in party.iter().filter(|u| u.state == UnitState::Downed) {
         let c = u.char_id.unwrap();
-        if world.rng.chance(death_p) {
+        let mut p = death_p;
+        if rep.bandages_used < battle.field_care {
+            rep.bandages_used += 1;
+            p *= content.balance.hall.bandage_death_mult;
+        }
+        if world.rng.chance(p) {
             if consume_cheat_death(world, content, c) {
                 world.add_thought(content, c, th::CHEATED_DEATH, None);
                 let god = world.chars[c].god.as_deref().map(|g| content.gods[g].name.clone()).unwrap_or("Fate".into());

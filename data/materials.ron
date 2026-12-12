@@ -1,9 +1,17 @@
 // Stockpile materials and consumables. value: gold to traders. spoil_days: rots after N days.
-// effect: consumables apply this effect to the whole party when packed for an expedition.
+// supply: how a packed consumable is used on expeditions (Food/Flask apply `effect` to the
+// member who gets one; Bandage lowers a downed ally's death chance; RepairKit fixes gear).
 [
     (id: "copper_ore", name: "Copper ore", value: 2),
     (id: "iron_ore", name: "Iron ore", value: 4),
     (id: "emberite_ore", name: "Emberite ore", value: 40),
     (id: "rough_gem", name: "Rough gem", value: 25),
-    (id: "repair_kit", name: "Repair kit", value: 10),
+    (id: "repair_kit", name: "Repair kit", value: 10, supply: Some(RepairKit)),
+    // Supply chain: herbs and food spoil (spoil_per_day: fraction lost daily, before storehouse).
+    (id: "emberroot", name: "Emberroot", value: 6, spoil_per_day: 0.05),
+    (id: "cave_mushroom", name: "Cave mushroom", value: 3, spoil_per_day: 0.08),
+    (id: "linen", name: "Linen", value: 3),
+    (id: "hearty_stew", name: "Hearty stew", value: 8, spoil_per_day: 0.1, supply: Some(Food), effect: Some("well_fed")),
+    (id: "fire_ward_flask", name: "Flask of Fire Ward", value: 20, supply: Some(Flask), effect: Some("fire_ward")),
+    (id: "bandage", name: "Bandage", value: 4, supply: Some(Bandage)),
 ]

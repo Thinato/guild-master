@@ -65,6 +65,16 @@ pub struct World {
     /// Log of the most recently finished expedition (for the report screen).
     pub last_expedition_log: Vec<String>,
     pub guild_name: String,
+    pub rooms: Vec<crate::hall::Room>,
+    pub next_room_id: u32,
+    /// Weekly wage per member, in gold.
+    pub wage: i64,
+    /// Supplies packed per party member for expeditions (material -> count).
+    pub packing: std::collections::BTreeMap<String, u32>,
+    pub last_alert_day: i64,
+    pub last_alert: String,
+    /// Spoilage this week, reported on pay day.
+    pub spoiled: std::collections::BTreeMap<String, u32>,
     pub story: crate::storyteller::StoryState,
     pub rivals: Vec<crate::storyteller::Rival>,
     /// Boss id -> (guild name, day) of the realm-first kill.
@@ -100,6 +110,13 @@ impl World {
             expedition: None,
             last_expedition_log: Vec::new(),
             guild_name: "The Guild".into(),
+            rooms: Vec::new(),
+            next_room_id: 1,
+            wage: 0,
+            packing: Default::default(),
+            last_alert_day: -1000,
+            last_alert: String::new(),
+            spoiled: Default::default(),
             story: Default::default(),
             rivals: Vec::new(),
             realm_firsts: Default::default(),

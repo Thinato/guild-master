@@ -11,6 +11,7 @@ pub mod content;
 pub mod expedition;
 pub mod faith;
 pub mod generate;
+pub mod hall;
 pub mod ids;
 pub mod injury;
 pub mod items;

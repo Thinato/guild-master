@@ -43,3 +43,12 @@ Choices the design doc leaves open, defaulted so work can continue. Revisit any 
   later level-ups prompt the player.
 - **Raid tuning target** (checked with `gm_cli balance`): Ashmaw beats starter-geared raids
   and about half of level-18 raids with dungeon + Emberite gear; ~70-80% at level 20.
+- **Hall:** rooms sit on a 44x32 grid; a new game starts with ten tier-0 rooms and a small
+  supply stock. An activity whose room is missing restores needs at half rate. Crafting
+  requires a station room (cooking: dining hall; smithing etc.: workshop; alchemy: alchemy
+  lab, not built at start); the station's tier caps quality.
+- **Wages:** 8 gold/member/week by default; members expect 0.8 x level. Missing payroll
+  gives everyone "The guild didn't pay me -10".
+- **Supplies:** default packing is one stew, flask, bandage and repair kit per member;
+  stew and flasks are consumed at departure for a one-day buff, bandages and kits only when
+  needed, leftovers come home.

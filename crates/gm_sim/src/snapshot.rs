@@ -182,6 +182,166 @@ pub struct PendingLootSnap {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RoomSnap {
+    pub id: u32,
+    pub kind: String,
+    pub name: String,
+    pub tier: usize,
+    pub tier_name: String,
+    pub x: i32,
+    pub y: i32,
+    pub w: i32,
+    pub h: i32,
+    pub activities: Vec<String>,
+    pub stations: Vec<String>,
+    pub quality_ceiling: Option<String>,
+    /// Next tier: (name, gold, materials text), if any.
+    pub upgrade: Option<(String, i64, String)>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RoomKindSnap {
+    pub id: String,
+    pub name: String,
+    pub w: i32,
+    pub h: i32,
+    pub cost: i64,
+    pub materials: String,
+    pub desc: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct WorkRowSnap {
+    pub id: u64,
+    pub name: String,
+    /// (profession id, level, priority, passion) for every crafting/service profession.
+    pub cells: Vec<(String, u32, u8, String)>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HallSnap {
+    pub grid: (i32, i32),
+    pub rooms: Vec<RoomSnap>,
+    pub catalog: Vec<RoomKindSnap>,
+    pub work_professions: Vec<(String, String)>,
+    pub work_grid: Vec<WorkRowSnap>,
+    /// (material id, name, per member, in stock)
+    pub packing: Vec<(String, String, u32, u32)>,
+    pub wage: i64,
+    pub expected_wage: i64,
+    pub capacity: u32,
+}
+
+fn materials_text(content: &ContentDb, mats: &[(String, u32)]) -> String {
+    mats.iter().map(|(m, n)| format!("{n} {}", content.materials[m].name.to_lowercase())).collect::<Vec<_>>().join(", ")
+}
+
+pub fn hall(world: &World, content: &ContentDb) -> HallSnap {
+    use crate::content::ProfKind;
+    let rooms = world
+        .rooms
+        .iter()
+        .map(|r| {
+            let def = r.def(content);
+            let t = r.tier_def(content);
+            RoomSnap {
+                id: r.id,
+                kind: r.kind.clone(),
+                name: def.name.clone(),
+                tier: r.tier,
+                tier_name: t.name.clone(),
+                x: r.x,
+                y: r.y,
+                w: def.size.0,
+                h: def.size.1,
+                activities: def.activities.iter().map(|a| format!("{a:?}")).collect(),
+                stations: def.stations.iter().map(|s| content.professions[s].name.clone()).collect(),
+                quality_ceiling: (!def.stations.is_empty())
+                    .then(|| format!("{:?}", t.quality_ceiling.unwrap_or(crate::content::Quality::Legendary))),
+                upgrade: def
+                    .tiers
+                    .get(r.tier + 1)
+                    .map(|n| (n.name.clone(), n.cost, materials_text(content, &n.materials))),
+            }
+        })
+        .collect();
+    let catalog = content
+        .rooms
+        .values()
+        .map(|d| {
+            let mut desc = Vec::new();
+            if !d.activities.is_empty() {
+                desc.push(d.activities.iter().map(|a| format!("{a:?}")).collect::<Vec<_>>().join("/"));
+            }
+            if !d.stations.is_empty() {
+                desc.push(format!(
+                    "stations: {}",
+                    d.stations.iter().map(|s| content.professions[s].name.clone()).collect::<Vec<_>>().join(", ")
+                ));
+            }
+            RoomKindSnap {
+                id: d.id.clone(),
+                name: d.name.clone(),
+                w: d.size.0,
+                h: d.size.1,
+                cost: d.build_cost,
+                materials: materials_text(content, &d.build_materials),
+                desc: desc.join("; "),
+            }
+        })
+        .collect();
+    let profs: Vec<(String, String)> = content
+        .professions
+        .values()
+        .filter(|p| p.kind != ProfKind::Gathering)
+        .map(|p| (p.id.clone(), p.name.clone()))
+        .collect();
+    let work_grid = world
+        .ids_where(|c| c.is_active())
+        .into_iter()
+        .map(|id| {
+            let c = &world.chars[id];
+            WorkRowSnap {
+                id: id.to_u64(),
+                name: c.name.clone(),
+                cells: profs
+                    .iter()
+                    .map(|(p, _)| {
+                        let s = crate::professions::skill(c, p);
+                        (p.clone(), s.level, c.work_priority.get(p).copied().unwrap_or(0), format!("{:?}", s.passion))
+                    })
+                    .collect(),
+            }
+        })
+        .collect();
+    let members = world.active_ids();
+    let avg_level = members.iter().map(|&m| world.chars[m].level).sum::<u32>() as f32 / members.len().max(1) as f32;
+    HallSnap {
+        grid: content.hall_grid,
+        rooms,
+        catalog,
+        work_professions: profs,
+        work_grid,
+        packing: content
+            .materials
+            .values()
+            .filter(|m| m.supply.is_some())
+            .map(|m| {
+                (
+                    m.id.clone(),
+                    m.name.clone(),
+                    world.packing.get(&m.id).copied().unwrap_or(0),
+                    world.stockpile.get(&m.id).copied().unwrap_or(0),
+                )
+            })
+            .collect(),
+        wage: world.wage,
+        expected_wage: (avg_level * content.balance.hall.expected_wage_per_level).round() as i64,
+        capacity: crate::hall::capacity(world, content),
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Snapshot {
     pub tick: u64,
     pub date: String,
@@ -206,6 +366,7 @@ pub struct Snapshot {
     pub pending_loot: Vec<PendingLootSnap>,
     pub rivals: Vec<(String, f32, u32)>,
     pub realm_firsts: Vec<(String, String, i64)>,
+    pub hall: HallSnap,
 }
 
 fn tide(content: &ContentDb, t: &crate::faith::Tide) -> TideSnap {
@@ -514,6 +675,7 @@ pub fn snapshot(world: &World, content: &ContentDb, log_limit: usize) -> Snapsho
             .iter()
             .map(|(b, (g, d))| (content.enemies[b].name.clone(), g.clone(), *d))
             .collect(),
+        hall: hall(world, content),
     }
 }
 

@@ -1,0 +1,72 @@
+// The guild hall: a grid of rooms. Each room kind has tiers; tier 0 is what you build first.
+// activities: schedule activities done here (its need restoration is scaled by restore_mult).
+// stations: professions that can craft here; quality_ceiling caps crafted quality.
+// thought: a memory thought for doing the activity in a room of that tier (room impressiveness).
+(
+    grid: (44, 32),
+    // Rooms present at the start of a new game: (kind, x, y), all at tier 0.
+    start: [
+        ("barracks", 1, 1), ("dining_hall", 11, 1), ("workshop", 21, 1), ("temple", 31, 1),
+        ("training_yard", 1, 10), ("common_room", 11, 10), ("infirmary", 21, 10), ("nursery", 31, 10),
+        ("memorial_hall", 13, 21), ("storehouse", 1, 21),
+    ],
+    rooms: [
+        (id: "barracks", name: "Barracks", size: (9, 7), activities: [Sleep], build_cost: 150, build_materials: [("iron_ore", 4)],
+            tiers: [
+                (name: "Bunk room", restore_mult: 1.0, thought: Some("slept_bunk_room")),
+                (name: "Barracks", cost: 250, materials: [("iron_ore", 8)], restore_mult: 1.2),
+                (name: "Fine quarters", cost: 600, materials: [("iron_ore", 12), ("rough_gem", 2)], restore_mult: 1.4, thought: Some("slept_fine_quarters")),
+            ]),
+        (id: "dining_hall", name: "Dining hall", size: (9, 7), activities: [Eat], stations: ["cooking"], build_cost: 150,
+            tiers: [
+                (name: "Mess", restore_mult: 1.0, quality_ceiling: Fine),
+                (name: "Dining hall", cost: 250, materials: [("iron_ore", 6)], restore_mult: 1.15, quality_ceiling: Masterwork),
+                (name: "Great hall", cost: 600, materials: [("iron_ore", 10), ("rough_gem", 2)], restore_mult: 1.3, quality_ceiling: Legendary, thought: Some("ate_great_hall")),
+            ]),
+        (id: "workshop", name: "Forge & workshop", size: (9, 7), activities: [Work],
+            stations: ["blacksmithing", "tailoring", "leatherworking", "jewelcrafting", "enchanting", "engineering"], build_cost: 200, build_materials: [("iron_ore", 6)],
+            tiers: [
+                (name: "Lean-to forge", restore_mult: 1.0, quality_ceiling: Fine),
+                (name: "Forge", cost: 300, materials: [("iron_ore", 10), ("copper_ore", 10)], restore_mult: 1.0, quality_ceiling: Masterwork),
+                (name: "Master forge", cost: 800, materials: [("iron_ore", 16), ("emberite_ore", 4)], restore_mult: 1.0, quality_ceiling: Legendary),
+            ]),
+        (id: "alchemy_lab", name: "Alchemy lab", size: (6, 6), stations: ["alchemy"], build_cost: 250, build_materials: [("copper_ore", 8)],
+            tiers: [
+                (name: "Cauldron corner", restore_mult: 1.0, quality_ceiling: Fine),
+                (name: "Alchemy lab", cost: 400, materials: [("copper_ore", 12), ("rough_gem", 1)], restore_mult: 1.0, quality_ceiling: Legendary),
+            ]),
+        (id: "temple", name: "Temple", size: (8, 7), activities: [Pray], build_cost: 150,
+            tiers: [
+                (name: "Shrine", restore_mult: 1.0),
+                (name: "Temple", cost: 300, materials: [("rough_gem", 1)], restore_mult: 1.3, thought: Some("prayed_in_temple")),
+            ]),
+        (id: "training_yard", name: "Training yard", size: (9, 8), activities: [Train], build_cost: 100,
+            tiers: [
+                (name: "Dirt yard", restore_mult: 1.0),
+                (name: "Training yard", cost: 250, materials: [("iron_ore", 6)], restore_mult: 1.5),
+            ]),
+        (id: "common_room", name: "Common room", size: (9, 8), activities: [Socialize, Leisure], build_cost: 100,
+            tiers: [
+                (name: "Common room", restore_mult: 1.0),
+                (name: "Tavern hall", cost: 300, restore_mult: 1.3, thought: Some("evening_in_tavern")),
+            ]),
+        (id: "infirmary", name: "Infirmary", size: (9, 7), activities: [Recovering], stations: ["medicine"], build_cost: 150,
+            tiers: [
+                (name: "Sickroom", restore_mult: 1.0),
+                (name: "Infirmary", cost: 300, materials: [("copper_ore", 6)], restore_mult: 1.4),
+            ]),
+        (id: "nursery", name: "Nursery", size: (8, 7), build_cost: 120,
+            tiers: [(name: "Nursery", restore_mult: 1.0)]),
+        (id: "memorial_hall", name: "Memorial hall", size: (14, 6), build_cost: 200,
+            tiers: [
+                (name: "Graveyard", restore_mult: 1.0),
+                (name: "Memorial hall", cost: 300, materials: [("rough_gem", 1)], restore_mult: 1.0),
+            ]),
+        (id: "storehouse", name: "Storehouse", size: (7, 6), build_cost: 120,
+            tiers: [
+                (name: "Shed", restore_mult: 1.0, capacity: 40, spoil_mult: 1.0),
+                (name: "Storehouse", cost: 200, materials: [("iron_ore", 6)], restore_mult: 1.0, capacity: 80, spoil_mult: 0.8),
+                (name: "Cold cellar", cost: 400, materials: [("iron_ore", 10)], restore_mult: 1.0, capacity: 140, spoil_mult: 0.4),
+            ]),
+    ],
+)

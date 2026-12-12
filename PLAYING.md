@@ -33,6 +33,14 @@ get a gravestone in the memorial hall.
 - **Guild tab:** queue workshop orders (crafters with enough skill take them during work
   hours), equip vault gear, pay for repairs, read the stockpile, omens (patch notes from the
   gods), and the realm progress race against rival guilds.
+- **Hall tab:** click a room in the hall to inspect it (what it's used for, stations and
+  their quality ceiling), upgrade or demolish it. Pick a room from the build list, then
+  click a spot in the hall (right-click cancels). Set the weekly wage and what each party
+  member packs for expeditions (stew and flasks give a buff, bandages save the downed,
+  repair kits fix gear between fights). The storehouse limits how much of each material you
+  can keep, and herbs and food spoil.
+- **Work tab:** the work grid — each cell shows skill level and priority; click to cycle
+  priority (1 first … 4 last, - never). Burning passions are orange.
 - **Memorial tab:** the fallen. Holding a funeral softens grief and pleases Morrow.
 - **Log (bottom):** everything that happened; letters (important events) are highlighted
   and pop up as toasts.

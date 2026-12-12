@@ -22,6 +22,8 @@ var args := {}
 var frames := 0
 var dungeon: Node3D
 var planner: CanvasLayer
+var placing := ""
+var placing_size := Vector2i.ZERO
 
 
 func _ready() -> void:
@@ -42,6 +44,9 @@ func _ready() -> void:
 	ui.member_selected.connect(_select)
 	ui.command.connect(_send)
 	ui.open_expedition.connect(_open_planner)
+	ui.build_requested.connect(func(kind: String, w: int, h: int):
+		placing = kind
+		placing_size = Vector2i(w, h))
 	_set_speed(1)
 	refresh()
 	if snap.get("members", []).size() > 0:
@@ -99,6 +104,12 @@ func refresh() -> void:
 
 func _process(delta: float) -> void:
 	frames += 1
+	if args.has("tab") and frames == 5:
+		ui.select_tab(int(args["tab"]))
+		if args.has("room"):
+			hall.select_room(int(args["room"]))
+			ui.selected_room = int(args["room"])
+			refresh()
 	if args.has("planner") and frames == 10:
 		_open_planner()
 		planner.select_dungeon(args["planner"])
@@ -120,6 +131,9 @@ func _process(delta: float) -> void:
 			sim.advance_hours(h)
 			refresh()
 	hall.update_positions(delta)
+	if placing != "" and dungeon == null:
+		var cell: Vector2i = hall.ground_cell(camera, get_viewport().get_mouse_position())
+		hall.show_ghost(placing_size, cell)
 	_camera_input(delta)
 	if args.has("screenshot") and frames == int(args.get("frames", "90")):
 		_screenshot(args["screenshot"])
@@ -148,13 +162,26 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			cam_dist = min(70.0, cam_dist + 2.0)
 			_place_camera()
+		elif event.button_index == MOUSE_BUTTON_RIGHT and placing != "":
+			placing = ""
+			hall.hide_ghost()
 		elif event.button_index == MOUSE_BUTTON_LEFT:
 			if dungeon:
 				dungeon.click(camera, event.position)
+			elif placing != "":
+				var cell: Vector2i = hall.ground_cell(camera, event.position)
+				_send(JSON.stringify({"type": "BuildRoom", "kind": placing, "x": cell.x, "y": cell.y}))
+				placing = ""
+				hall.hide_ghost()
 			else:
 				var id: int = hall.pick(camera, event.position)
 				if id != 0:
 					_select(id)
+				else:
+					var room: int = hall.room_at(hall.ground_cell(camera, event.position))
+					hall.select_room(room)
+					ui.selected_room = room
+					refresh()
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_SPACE:
 		if dungeon:
 			dungeon.toggle_pause()
@@ -231,6 +258,9 @@ func _smoke_test() -> void:
 	var n_members: int = snap["members"].size()
 	print("smoke: %d members, date %s" % [n_members, snap["date"]])
 	ok = ok and n_members >= 10
+	var berr: String = sim.send_command(JSON.stringify({"type": "BuildRoom", "kind": "alchemy_lab", "x": 36, "y": 21}))
+	print("smoke: build alchemy lab -> '%s'" % berr)
+	ok = ok and berr == ""
 	sim.advance_hours(24 * 30)
 	refresh()
 	print("smoke: after 30 days: %s, %d log entries" % [snap["date"], snap["log"].size()])
