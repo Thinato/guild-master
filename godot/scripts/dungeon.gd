@@ -495,6 +495,11 @@ func _animate(delta: float) -> void:
 	var e = snap.get("expedition")
 	if e is Dictionary and main != null:
 		var focus := Vector3(e["party_x"], 0, e["party_z"])
+		if units.size() > 0:  # in a fight, frame the fighters
+			focus = Vector3.ZERO
+			for idx in units:
+				focus += units[idx]["node"].position
+			focus /= units.size()
 		main.cam_target = main.cam_target.lerp(focus, clampf(delta * 2.0, 0, 1))
 		main._place_camera()
 

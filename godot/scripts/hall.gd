@@ -22,6 +22,7 @@ const CLASS_COLORS := {
 
 const Models = preload("res://scripts/models.gd")
 const KK := "res://assets/kaykit/"
+const MD := "res://assets/models/"
 const WOOD := Color(0.45, 0.30, 0.18)
 const DARK_WOOD := Color(0.30, 0.20, 0.12)
 const STONE := Color(0.55, 0.55, 0.58)
@@ -264,6 +265,19 @@ func _furniture(parent: Node3D, kind: String, x: float, y: float, w: float, h: f
 			if _place(parent, Models.prop(KK + "dungeon/table_medium.glb", w, h), c):
 				_place(parent, Models.prop(KK + "furniture/book_set.gltf"), c + Vector3(0.4, 0.75, 0))
 				return
+		"Anvil", "Stove", "Cauldron":
+			var file: String = {"Anvil": "Anvil", "Stove": "Stove", "Cauldron": "Cauldron"}[kind]
+			if _place(parent, Models.prop(MD + file + ".glb", w * 0.9, h * 0.9), c):
+				if kind != "Anvil":
+					_light(parent, c + Vector3(0, 1.0, 0.6), Color(1.0, 0.55, 0.25) if kind == "Stove" else Color(0.4, 1.0, 0.5), 0.8, 3.5)
+				return
+		"Dummy":
+			if _place(parent, Models.prop(MD + "TrainingDummy.glb", 0.9, 0.9), c):
+				return
+		"Hearth":
+			if _place(parent, Models.prop(MD + "Hearth.glb", w, h), c):
+				_light(parent, c + Vector3(0, 1.0, 0), Color(1.0, 0.6, 0.3), 1.6, 7.0)
+				return
 	match kind:
 		"Bed":
 			_box(parent, Vector3(w * 0.9, 0.35, h * 0.95), c + Vector3(0, 0.18, 0), DARK_WOOD)
@@ -350,9 +364,16 @@ func _build_wilds(wilds: Array) -> void:
 			continue
 		var pos := cell_to_world(p.x, p.y)
 		var s := rng.randf_range(0.8, 1.4)
-		_cyl(root, 0.12 * s, 0.16 * s, 1.2 * s, pos + Vector3(0, 0.6 * s, 0), DARK_WOOD)
-		var green := Color(0.18, 0.38, 0.2).lerp(Color(0.25, 0.45, 0.18), rng.randf())
-		_cyl(root, 0.0, 0.9 * s, 2.2 * s, pos + Vector3(0, 2.1 * s, 0), green)
+		var tree := Models.prop(MD + "Pine.glb")
+		if tree != null:
+			tree.scale = Vector3.ONE * s
+			tree.rotation.y = rng.randf() * TAU
+			tree.position = pos
+			root.add_child(tree)
+		else:
+			_cyl(root, 0.12 * s, 0.16 * s, 1.2 * s, pos + Vector3(0, 0.6 * s, 0), DARK_WOOD)
+			var green := Color(0.18, 0.38, 0.2).lerp(Color(0.25, 0.45, 0.18), rng.randf())
+			_cyl(root, 0.0, 0.9 * s, 2.2 * s, pos + Vector3(0, 2.1 * s, 0), green)
 		placed += 1
 	for w in wilds:
 		var c := cell_to_world(w["x"], w["y"])
@@ -364,7 +385,14 @@ func _build_wilds(wilds: Array) -> void:
 				for i in 7:
 					var a := i * 0.9
 					var rs := rng.randf_range(0.5, 1.2)
-					_box(root, Vector3(rs, rs * 0.8, rs), c + Vector3(cos(a) * 2.6, rs * 0.4, sin(a) * 2.6), STONE.darkened(rng.randf() * 0.3))
+					var rock := Models.prop(MD + "Rock.glb")
+					if rock != null:
+						rock.scale = Vector3.ONE * rs * 1.4
+						rock.rotation.y = rng.randf() * TAU
+						rock.position = c + Vector3(cos(a) * 2.6, 0, sin(a) * 2.6)
+						root.add_child(rock)
+					else:
+						_box(root, Vector3(rs, rs * 0.8, rs), c + Vector3(cos(a) * 2.6, rs * 0.4, sin(a) * 2.6), STONE.darkened(rng.randf() * 0.3))
 				_box(root, Vector3(1.2, 0.5, 0.8), c + Vector3(1.0, 0.25, 1.4), WOOD)  # ore cart
 			"herbalism":
 				for i in 14:
@@ -374,11 +402,13 @@ func _build_wilds(wilds: Array) -> void:
 			"skinning":
 				for i in 3:
 					var dn := Node3D.new()
-					_box(dn, Vector3(0.35, 0.4, 0.9), Vector3(0, 0.65, 0), Color(0.55, 0.38, 0.22))
-					_box(dn, Vector3(0.22, 0.3, 0.3), Vector3(0, 1.0, -0.5), Color(0.55, 0.38, 0.22))
-					for lx in [-0.12, 0.12]:
-						for lz in [-0.35, 0.35]:
-							_box(dn, Vector3(0.06, 0.45, 0.06), Vector3(lx, 0.22, lz), Color(0.4, 0.28, 0.18))
+					var deer_model := Models.prop(MD + "Deer.glb")
+					if deer_model != null:
+						deer_model.rotation.y = PI  # faces -Z like everything we steer
+						dn.add_child(deer_model)
+					else:
+						_box(dn, Vector3(0.35, 0.4, 0.9), Vector3(0, 0.65, 0), Color(0.55, 0.38, 0.22))
+						_box(dn, Vector3(0.22, 0.3, 0.3), Vector3(0, 1.0, -0.5), Color(0.55, 0.38, 0.22))
 					dn.position = c + Vector3(rng.randf_range(-3, 3), 0, rng.randf_range(-3, 3))
 					root.add_child(dn)
 					deer.append({"node": dn, "home": c, "target": dn.position, "wait": rng.randf_range(0, 4)})

@@ -99,3 +99,18 @@ Choices the design doc leaves open, defaulted so work can continue. Revisit any 
 - **Old saves** load (new world fields default), except one saved mid-expedition from
   before the map change.
 
+## 3D models (the user chose asset packs + Blender)
+- **KayKit packs (CC0)** from the official KayKit-Game-Assets GitHub repos, curated into
+  `godot/assets/kaykit/` (licenses alongside): adventurer characters (76 animations), skeleton
+  enemies, Dungeon Remastered tiles/walls/props, Furniture Bits. Classes map to the five
+  adventurer models (`models.gd` CLASS_MODEL); a class-colored disc under each person keeps
+  shared models apart. Everything is scaled 0.7 m per KayKit unit; furniture is fitted to the
+  sim's footprints.
+- **Enemy looks are data** (`enemies.ron` `look: (model, scale, tint)`, presentation only),
+  so mods can restyle enemies. A model name resolves to `res://assets/models/NAME.glb` (custom)
+  or a KayKit character.
+- **Custom models** come from `tools/blender/make_models.py` (headless Blender, deterministic,
+  flat-shaded low-poly): Wyrm (Ashmaw), Anvil, Stove, Cauldron, TrainingDummy, Hearth, Pine,
+  Deer, Rock. Every model use falls back to the old primitives when a file is missing.
+- **Blender MCP** is registered for interactive sessions; batch modeling uses the script.
+

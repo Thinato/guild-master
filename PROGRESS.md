@@ -3,8 +3,7 @@
 ## Current milestone
 M11 done — all design-doc milestones (M0-M11) complete.
 **Status (2026-12-12): play-test round 1 feedback addressed (living hall + dungeon maps, see
-"Play-test 1" below). Waiting on the user's answer about 3D model tooling/assets (they want
-to approve any install or download first) and their next round of feedback.**
+"Play-test 1" below). 3D models done (KayKit + Blender-made). Waiting on the next round of feedback.**
 
 ## Resume checklist (after compaction)
 1. Read PROGRESS.md (this), DECISIONS.md, CLAUDE.md; `git status --short --branch`.
@@ -169,9 +168,16 @@ to approve any install or download first) and their next round of feedback.**
   - gm_cli slice raid gate raised to avg level 20 (more trash XP now arrives before gear).
 
 ## Next (beyond the design doc's milestones)
-- Better 3D models: waiting for the user's call (Blender + an MCP bridge, or CC0 asset
-  packs like KayKit / Quaternius / Kenney). Furniture/people are primitives built in
-  `hall.gd` / `dungeon.gd` (`_furniture`, `_make_person`, `_person`), easy to swap for scenes.
+- 3D models (user chose asset packs + Blender): KayKit CC0 packs in `godot/assets/kaykit/`
+  (animated adventurers per class, skeleton enemies, dungeon + furniture props), custom
+  low-poly models from `tools/blender/make_models.py` (Blender 5.3 via Homebrew, headless) in
+  `godot/assets/models/` (Wyrm, Anvil, Stove, Cauldron, TrainingDummy, Hearth, Pine, Deer,
+  Rock). `godot/scripts/models.gd` loads/fits/animates them with primitive fallbacks. Enemy
+  `look` in `enemies.ron`. Blender MCP server registered in Claude Code (local scope) and the
+  add-on installed; it needs Blender running with "Start MCP Server" clicked, and a new
+  Claude session to expose its tools.
+- Ideas next: more custom models (golems, imps, a proper dungeon boss), animated wyrm,
+  per-class weapons/props, room-specific decor (banners, rugs, candles).
 - Hand-test the full game; UI polish (master-looter assignment, officer roles).
 - Difficulty presets (death chances etc. as a data-defined preset picked in the menu).
 - Scripting for mods (Lua/Rhai is an open question in the doc).
