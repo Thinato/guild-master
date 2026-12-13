@@ -3,6 +3,11 @@
 Offline single-player guild management sim. Design: `game-design-document.md`.
 Status and next steps: `PROGRESS.md`. Defaulted design choices: `DECISIONS.md`.
 
+**Knowledge base first.** Before a task, `ls kb/notes/` and `python3 kb/kb.py query "<the task>"` (one query per
+area you'll touch; needs `VOYAGE_API_KEY`, otherwise `grep -ril <word> kb/notes/`). When you learn something
+non-obvious (a user correction, a gotcha, a pitfall, an approach that worked), write or update a note in
+`kb/notes/` in the same commit. Format and rules: `kb/README.md`; `python3 kb/kb.py check` validates (CI runs it).
+
 ## Layout
 - `crates/gm_sim` — the whole game: rules, state, content loading. Plain Rust library.
 - `crates/gm_cli` — headless demos (`cargo run -p gm_cli -- <demo>`), soak tests, tools.
@@ -34,6 +39,7 @@ Status and next steps: `PROGRESS.md`. Defaulted design choices: `DECISIONS.md`.
 - `cargo fmt --all` — format
 - `cargo run -p gm_cli -- help` — list demos
 - `./scripts/check-engine-free.sh` — dependency rule check
+- `python3 kb/test_kb.py && python3 kb/kb.py check` — knowledge base tests and note format
 - `./scripts/build-godot.sh` — build the gdext library into `godot/bin/`
 - `./scripts/smoke-godot.sh` — headless Godot checks (bridge smoke test + full expedition)
 - `godot --path godot` — play; `-- --screenshot PATH --frames N` saves a frame and quits

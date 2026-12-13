@@ -7,3 +7,5 @@ godot/.godot/
 godot/bin/
 godot/*.import
 *.tmp
+kb/.cache/
+__pycache__/
