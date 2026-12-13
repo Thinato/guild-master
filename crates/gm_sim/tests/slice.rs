@@ -50,7 +50,8 @@ fn vertical_slice_loop_runs() {
             let (dungeon, size) = if raid { ("furnace_lair", 10) } else { ("ember_mines", 5) };
             let p = party(&sim, size, if raid { None } else { miner });
             let gatherers = content.nodes.keys().filter_map(|n| miner.map(|m| (n.clone(), m))).collect();
-            let spec = ExpeditionSpec { dungeon: dungeon.into(), party: p, plan: Plan::default(), gatherers };
+            let spec =
+                ExpeditionSpec { dungeon: dungeon.into(), party: p, plan: Plan::default(), gatherers, leader: None };
             if let Ok(e) = sim.run_expedition(spec) {
                 raids += raid as u32;
                 gathered += e.haul.get("emberite_ore").copied().unwrap_or(0);

@@ -201,6 +201,7 @@ mod tests {
             party,
             plan: Default::default(),
             gatherers: Default::default(),
+            leader: None,
         };
         a.world.expedition = Some(crate::expedition::Expedition::start(&mut a.world, &content, spec).unwrap());
         for _ in 0..30 {

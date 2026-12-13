@@ -75,7 +75,7 @@ pub fn slice_demo(args: &Args) {
         levels.sort_unstable_by(|a, b| b.cmp(a));
         levels.truncate(10);
         let avg = levels.iter().sum::<u32>() / levels.len().max(1) as u32;
-        let raid_ready = avg >= 19
+        let raid_ready = avg >= 20
             && levels.len() >= 8
             && sim.world.lockouts.get("furnace_lair").is_none_or(|&d| d <= sim.world.day());
         let dungeon = if raid_ready { "furnace_lair" } else { "ember_mines" };
@@ -92,8 +92,9 @@ pub fn slice_demo(args: &Args) {
             party.pop();
             party.insert(0, m);
         }
-        let gatherers = d.nodes.iter().filter_map(|(n, _)| miner.map(|m| (n.clone(), m))).collect();
-        let spec = ExpeditionSpec { dungeon: dungeon.into(), plan: plan_for(&sim, &party), party, gatherers };
+        let gatherers = d.node_slots().into_iter().filter_map(|(_, n)| miner.map(|m| (n, m))).collect();
+        let spec =
+            ExpeditionSpec { dungeon: dungeon.into(), plan: plan_for(&sim, &party), party, gatherers, leader: None };
         println!("\n--- Trip {trip} ({}): {} (top-10 avg level {avg}) ---", sim.date_string(), d.name);
         match sim.run_expedition(spec) {
             Ok(e) => {

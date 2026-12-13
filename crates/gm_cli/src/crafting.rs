@@ -45,7 +45,8 @@ pub fn crafting_demo(args: &Args) {
         party.truncate(4);
         party.insert(0, miner);
         let gatherers = content.nodes.keys().map(|n| (n.clone(), miner)).collect();
-        let spec = ExpeditionSpec { dungeon: "ember_mines".into(), party, plan: Plan::default(), gatherers };
+        let spec =
+            ExpeditionSpec { dungeon: "ember_mines".into(), party, plan: Plan::default(), gatherers, leader: None };
         println!("\n== Run {run} to the Ember Mines ({}) ==", sim.date_string());
         match sim.run_expedition(spec) {
             Ok(e) => e.log.iter().for_each(|l| println!("  {l}")),

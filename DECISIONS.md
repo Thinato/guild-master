@@ -62,3 +62,40 @@ Choices the design doc leaves open, defaulted so work can continue. Revisit any 
   (partial balance patches would need untyped merging — not worth it yet). Godot loads
   mods from `<repo>/mods/*` and `user://mods/*`; the example ships in `example_mods/` so
   it isn't on by default.
+
+## Living hall and dungeon maps (after the first play-test)
+- **Pacing:** the sim still ticks one in-game hour at a time; the Godot clock runs 1x at
+  35 real seconds per hour (a day is about 14 minutes) with 3x / 10x / 40x. People walk at a
+  real pace (1.4 m/s, scaled with the speed button) to where the sim puts them.
+- **Places (`places.rs`):** rooms list furniture rows in `rooms.ron`; furniture kinds have
+  fixed footprints and spots (bed, four seats per table, two per bench, kneeling spots at
+  the altar, a work spot at each station, a dummy spot, five around the hearth, cribs).
+  Every hour each member at home gets a `Doing` (text, position, pose, company). Seats
+  within 0.8 m of the north, west or east wall are window seats (windows are drawn on those
+  walls). Placement uses a hash of id and hour, not the world RNG.
+- **Meals:** three a day now (breakfast, lunch, supper; supper replaced one socialize hour;
+  meals restore a little social need). Seat choice is greedy in a per-meal order: liked
+  tablemates (opinion), a window for Daydreamers, solitude for Loners; others leave a loner
+  alone unless they're friends. Reactions are short memories (6 in-game hours): shared a
+  meal with their partner or best friend present at the meal, couldn't sit with them, window
+  seat / none, a rival beside them, ate in peace / crowded table, ate standing. Any upset
+  means eating 0.8x, unless already hungry. Tablemates gain a little opinion.
+- **Beds:** a sleeper without a free bed sleeps on the floor (rest 0.6x, a memory -5).
+  The starting barracks has 14 beds, so a growing guild needs a second one.
+- **Home gathering:** gathering professions now get default work priorities (after
+  crafting). Idle hours go to wild sites around the hall (`rooms.ron` wilds: deer trail,
+  mushroom glade, fishing pond, old quarry), each with a daily harvest cap. Venison and fish
+  cook into hearty stew. Nothing to do at all = chores.
+- **A new game starts at 06:00** (`calendar.start_hour`), just before breakfast.
+- **Dungeons are maps** (`dungeons.ron` rooms with positions, links, enemies, nodes, gold
+  caches, hints). The route to the goal (the boss room; shortest path) must be cleared;
+  avoidable enemies can be sneaked past (45% + 20% per rogue, max 90%). Side branches are
+  weighed by the leader: loot = average cache gold + value of nodes someone in the party
+  can gather; harm = a mock fight on a copy of the world (health lost + 0.5 per downed + 3
+  for a loss) with +/-30% judgement noise, worth 150 gold per point. Greedy x3 loot,
+  cautious x2.5 harm, reckless takes any fight, steady weighs them evenly. The default
+  leader is the highest level; the planner lets you pick. Units heal fully between fights
+  (as before). Each room entered adds an hour to the time away.
+- **Old saves** load (new world fields default), except one saved mid-expedition from
+  before the map change.
+

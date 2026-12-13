@@ -333,4 +333,20 @@
         floor_rest_mult: 0.6,
         leisure_outdoor_chance: 0.3,
     ),
+    // Exploring dungeon maps.
+    delve: (
+        walk_speed: 3.0,
+        gather_seconds: 5.0,
+        pause_seconds: 2.0,
+        // Harm points: average health lost + 0.5 per member downed + 3 if the mock fight is lost.
+        danger_gold: 150.0,
+        danger_noise: 0.3,
+        greed_mult: 3.0,
+        caution_mult: 2.5,
+        sneak_danger: 0.5,
+        sneak_base: 0.45,
+        sneak_per_rogue: 0.2,
+        sneak_max: 0.9,
+        hours_per_room: 1.0,
+    ),
 )

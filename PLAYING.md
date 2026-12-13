@@ -18,13 +18,30 @@ full expedition through the planner and dungeon screens. It expects `godot` on y
 `perl` (used as a timeout), and writes logs to `/tmp/gm_smoke.log` and `/tmp/gm_autoplay.log`.
 
 ## What you're looking at
-**The guild hall.** Your 12 members live on a daily schedule: sleeping in the barracks,
-eating, working in the workshop, training, praying in the temple, socializing in the common
-room. Injured members lie in the infirmary, children grow up in the nursery, and the fallen
-get a gravestone in the memorial hall.
+**The guild hall.** Your 12 members live on a daily schedule, and you can see each of them
+doing it: asleep in their bed in the barracks, seated at the dining tables for breakfast,
+lunch and supper, hammering at the anvil, kneeling at the altar, drilling at the training
+dummies, chatting ("...") or arguing ("!!") around the hearth in the common room. When
+there's nothing to craft, gatherers go out into the wilds around the hall: hunting at the
+deer trail, fishing at the pond, foraging mushrooms, quarrying copper (each site gives a few
+harvests a day). Others do chores in the storehouse or stroll outside in their free hour.
+Injured members lie in the infirmary, children play in the nursery, and the fallen get a
+gravestone in the memorial hall. Day and night follow the clock.
 
-- **Top bar:** date, gold, storyteller, game speed (Pause / 1x / 2x / 3x; Space toggles
-  pause), the expedition planner, the loot policy, and the current Divine Tide.
+**Meals matter.** Everyone picks a seat: next to the people they like, a window seat if
+they're a Daydreamer, an empty table if they're a Loner. Sitting with their partner or best
+friend is a small boost; not getting to, having to sit beside a rival, no window seat, or a
+crowded table is a small dip, and they eat less (unless they're already hungry). Tablemates
+slowly warm to each other. More members than beds means someone sleeps on the floor; more
+than seats means someone eats standing up. Build another barracks or dining hall.
+
+Select someone (roster or click) to see what they're doing right now under their name and in
+the Character tab ("Eating with Mara and Tobin by the window", "Hunting at the deer trail:
+2 venison").
+
+- **Top bar:** date, gold, storyteller, game speed (Pause / 1x / 3x / 10x / 40x; at 1x an
+  in-game day takes about 14 minutes; Space toggles pause), the expedition planner, the
+  loot policy, and the current Divine Tide.
 - **Roster (left):** everyone with level, class, spec and mood. Click a name, or click a
   person in the hall.
 - **Character tab (right):** thoughts and their mood values, needs, relationships, gear,
@@ -48,13 +65,22 @@ get a gravestone in the memorial hall.
 
 ## The loop
 1. **Plan expedition…** Pick the **Ember Mines** (5 players, level 14 dungeon). "Suggest a
-   party" brings a tank, a healer and your best miner. Assign gatherers per resource node:
-   the **Emberite vein** is mining level 60. A low-level miner will probably fail and may
-   destroy it until the weekly reset. Pick an interrupter and when to use cooldowns.
-2. **In the dungeon** the fight runs in real time. Pause with Space, change speed, click an
-   enemy to focus it, hit **Use cooldowns!** or **Pull back**. Mood, traits and who likes
-   whom decide how well people execute: friends cover for mistakes, rivals get blamed,
-   cowards flee, hotheads pull early.
+   party" brings a tank, a healer and your best miner. Pick the **leader**: their
+   temperament decides how the party explores. Greedy leaders search every side passage,
+   cautious ones skip fights that aren't worth it (and try to sneak past dozing enemies),
+   reckless ones pick every fight, steady ones take a detour when the loot is worth the
+   risk. Assign gatherers per resource node: the **Emberite vein** is mining level 60, in a
+   side room guarded by slag golems. A low-level miner will probably fail and may destroy
+   it until the weekly reset. Pick an interrupter and when to use cooldowns.
+2. **In the dungeon** you watch the party walk the map room by room behind their leader.
+   The rooms on the way to the boss must be cleared; at each side passage the leader weighs
+   what they can see (a strongbox, an ore seam, a ghoul nest) against how badly a fight
+   would hurt, and the log says what they decided and why. Gatherers work the veins, caches
+   get opened, skipped rooms stay dark. Fights run in real time in the room where they
+   happen: pause with Space, change speed, click an enemy to focus it, hit **Use
+   cooldowns!** or **Pull back**. Mood, traits and who likes whom decide how well people
+   execute: friends cover for mistakes, rivals get blamed, cowards flee, hotheads pull
+   early.
 3. **Back home** read the report. Queue **Emberite Plate / Helm / Charm** in the Guild tab;
    your smith forges them (quality depends on their skill margin, and items are signed).
    Use **Equip vault gear**.

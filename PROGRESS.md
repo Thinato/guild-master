@@ -2,8 +2,9 @@
 
 ## Current milestone
 M11 done — all design-doc milestones (M0-M11) complete.
-**Status (2026-12-12): the user is play-testing the Godot build and will send feedback.**
-Next session: read their feedback, fix/tune, keep tests + smoke green, commit + push.
+**Status (2026-12-12): play-test round 1 feedback addressed (living hall + dungeon maps, see
+"Play-test 1" below). Waiting on the user's answer about 3D model tooling/assets (they want
+to approve any install or download first) and their next round of feedback.**
 
 ## Resume checklist (after compaction)
 1. Read PROGRESS.md (this), DECISIONS.md, CLAUDE.md; `git status --short --branch`.
@@ -12,7 +13,8 @@ Next session: read their feedback, fix/tune, keep tests + smoke green, commit + 
    then `./scripts/smoke-godot.sh` (rebuilds the bridge; 3 headless Godot runs).
 3. See the game: `godot --path godot -- --screenshot /tmp/x.png --frames 120` (skips the
    menu), add `--tab N` (0 Character, 1 Guild, 2 Hall, 3 Work, 4 Memorial), `--room ID`,
-   `--planner furnace_lair`, `--autoplay ember_mines [--fast] [--seed N]`, `--menu`. View
+   `--planner furnace_lair`, `--autoplay ember_mines [--fast] [--seed N]`, `--menu`,
+   `--hours N` (advance the clock first), `--speed 0-4`, `--cam X,Z,DIST` (zoom in). View
    the PNG with the Read tool. `--menu-new` / `--smoke` / `--quit-when-done` are headless tests.
 4. Headless tools: `cargo run --release -p gm_cli -- help` (mood, soak, faith, combat,
    loot, craft, story, balance, slice, hall, saves).
@@ -24,6 +26,7 @@ Next session: read their feedback, fix/tune, keep tests + smoke green, commit + 
   `life.rs` (births/deaths/grief/funerals), `faith.rs` (favor, tides), `combat.rs` (Battle +
   resolve), `injury.rs`, `items.rs`, `loot.rs`, `professions.rs`, `expedition.rs`,
   `storyteller.rs` (events, rivals, mental breaks), `hall.rs` (rooms, wages, supplies),
+  `places.rs` (furniture spots, who is where doing what each hour, meal seating, beds),
   `snapshot.rs` (JSON view for Godot), `save.rs`.
 - `crates/gm_godot/src/lib.rs`: `GuildSim` RefCounted bridge.
 - `godot/scripts/`: `main.gd` (controller, args, autosave), `menu.gd`, `hall.gd` (3D hall),
@@ -146,7 +149,29 @@ Next session: read their feedback, fix/tune, keep tests + smoke green, commit + 
   autosave (commitment -> one slot), Save/Load buttons in reload mode, mods from
   `<repo>/mods` and `user://mods`; smoke test covers save/load and the menu path.
 
+- Play-test 1 (user feedback: time too fast, show what everyone does, eating together with
+  seating preferences, linear explorable dungeons with leaders who choose fights and loot):
+  - Clock: 1x = 35 s per in-game hour (~14 min/day), speeds 3x/10x/40x; people walk at a
+    real pace; day/night lighting.
+  - `places.rs` + furniture in `rooms.ron`: beds, tables (window seats), benches, altar,
+    anvils/workbenches/stove/cauldrons, dummies, hearth, cribs, crates, shelves; every member
+    at home has a `Doing` (text, position, pose, company) each hour, shown in 3D (lying in
+    bed, seated, kneeling, working, sparring, gathering) and in the Character tab.
+  - Meal seating with preferences and reactions (favorite person, window, rivals, loners),
+    eating less when upset; three meals a day; floor sleeping when beds run out.
+  - Wilds around the hall (deer trail, mushroom glade, pond, quarry) worked by gatherers
+    when there's no crafting; venison/fish stew recipes; chores.
+  - Dungeons as maps of rooms and passages; party walks them; route rooms must be cleared
+    (or sneaked past if avoidable); side branches weighed by the leader (greedy / cautious /
+    reckless / steady) using a mock fight for harm vs. loot; caches, nodes in rooms; planner
+    picks the leader; dungeon view shows the map, waiting enemies, nodes, caches, walking
+    column, fights in place, camera follows.
+  - gm_cli slice raid gate raised to avg level 20 (more trash XP now arrives before gear).
+
 ## Next (beyond the design doc's milestones)
+- Better 3D models: waiting for the user's call (Blender + an MCP bridge, or CC0 asset
+  packs like KayKit / Quaternius / Kenney). Furniture/people are primitives built in
+  `hall.gd` / `dungeon.gd` (`_furniture`, `_make_person`, `_person`), easy to swap for scenes.
 - Hand-test the full game; UI polish (master-looter assignment, officer roles).
 - Difficulty presets (death chances etc. as a data-defined preset picked in the menu).
 - Scripting for mods (Lua/Rhai is an open question in the doc).

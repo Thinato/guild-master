@@ -75,7 +75,7 @@ pub fn hall_demo(args: &Args) {
         .values()
         .map(|n| (n.id.clone(), if n.profession == "herbalism" { herbalist } else { miner }))
         .collect();
-    let spec = ExpeditionSpec { dungeon: "ember_mines".into(), party, plan: Plan::default(), gatherers };
+    let spec = ExpeditionSpec { dungeon: "ember_mines".into(), party, plan: Plan::default(), gatherers, leader: None };
     if let Ok(e) = sim.run_expedition(spec) {
         for l in &e.log {
             println!("  {l}");
@@ -108,6 +108,7 @@ pub fn hall_demo(args: &Args) {
         party: party.clone(),
         plan: Plan::default(),
         gatherers: Default::default(),
+        leader: None,
     };
     if let Ok(e) = sim.run_expedition(spec) {
         for l in e.log.iter().take(3) {

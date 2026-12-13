@@ -117,6 +117,9 @@ pub struct ExpeditionCommand {
     /// node id -> gatherer
     #[serde(default)]
     pub gatherers: std::collections::BTreeMap<String, u64>,
+    /// Who leads (default: the highest level).
+    #[serde(default)]
+    pub leader: Option<u64>,
 }
 
 impl ExpeditionCommand {
@@ -129,6 +132,7 @@ impl ExpeditionCommand {
                 cooldowns_at: self.cooldowns_at,
             },
             gatherers: self.gatherers.iter().map(|(k, &v)| (k.clone(), CharId::from_u64(v))).collect(),
+            leader: self.leader.map(CharId::from_u64),
         }
     }
 }
@@ -354,7 +358,7 @@ impl Sim {
         }
         w.expedition = Some(e);
         if done {
-            let hours = c.balance.professions.expedition_hours;
+            let hours = e_hours(w, c);
             w.expedition = None;
             self.run_hours(hours);
         }
@@ -369,7 +373,7 @@ impl Sim {
         let mut e = crate::expedition::Expedition::start(w, c, spec)?;
         e.run_to_end(w, c);
         w.last_expedition_log = e.log.clone();
-        let hours = c.balance.professions.expedition_hours;
+        let hours = e.hours_away(c);
         self.run_hours(hours);
         Ok(e)
     }
@@ -377,6 +381,10 @@ impl Sim {
     pub fn date_string(&self) -> String {
         crate::calendar::format(&self.content.balance.calendar, self.world.tick)
     }
+}
+
+fn e_hours(w: &World, c: &ContentDb) -> u64 {
+    w.expedition.as_ref().map_or(c.balance.professions.expedition_hours, |e| e.hours_away(c))
 }
 
 #[cfg(test)]

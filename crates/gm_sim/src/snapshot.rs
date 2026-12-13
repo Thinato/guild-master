@@ -89,6 +89,8 @@ pub struct CharSnap {
     pub laid_up: bool,
     /// What they are doing this hour and where (None while away or before the first hour).
     pub doing: Option<DoingSnap>,
+    /// How they'd lead an expedition: Greedy, Cautious, Reckless or Steady.
+    pub leader_style: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -148,7 +150,8 @@ pub struct DungeonSnap {
     pub party_max: usize,
     pub desc: String,
     pub locked: bool,
-    pub encounters: Vec<String>,
+    /// Rooms: (name, enemy names, on the main route).
+    pub rooms: Vec<(String, Vec<String>, bool)>,
     /// (node id, node name, profession, level, available now)
     pub nodes: Vec<(String, String, String, u32, bool)>,
 }
@@ -184,9 +187,20 @@ pub struct HazardSnap {
 pub struct ExpeditionSnap {
     pub dungeon: String,
     pub dungeon_name: String,
-    pub encounter: usize,
-    pub encounter_count: usize,
-    pub encounter_name: String,
+    /// Room the party is in (or leaving).
+    pub room_name: String,
+    pub leader: String,
+    pub leader_temper: String,
+    /// Party position and heading on the map (meters).
+    pub party_x: f32,
+    pub party_z: f32,
+    pub heading_x: f32,
+    pub heading_z: f32,
+    /// Living party members: (char id, name, class).
+    pub party: Vec<(u64, String, String)>,
+    /// Who is gathering right now, and at which node position.
+    pub gatherer: Option<(u64, f32, f32)>,
+    pub map: Vec<MapRoomSnap>,
     pub phase: String,
     pub time: f32,
     pub outcome: Option<String>,
@@ -195,6 +209,26 @@ pub struct ExpeditionSnap {
     pub events: Vec<String>,
     pub log: Vec<String>,
     pub haul: Vec<(String, u32)>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MapRoomSnap {
+    pub name: String,
+    pub x: f32,
+    pub z: f32,
+    pub w: f32,
+    pub h: f32,
+    pub links: Vec<usize>,
+    /// Unexplored, Cleared, Sneaked, Skipped
+    pub state: String,
+    pub main: bool,
+    pub goal: bool,
+    /// Enemies waiting here (not while fighting them): (name, boss, x, z).
+    pub enemies: Vec<(String, bool, f32, f32)>,
+    /// Nodes: (name, profession, x, z, gathered or ruined).
+    pub nodes: Vec<(String, String, f32, f32, bool)>,
+    /// An unopened gold cache.
+    pub cache: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -530,6 +564,7 @@ pub fn character(world: &World, content: &ContentDb, id: CharId) -> CharSnap {
             .map(|v| format!("Avenge {} against {}", world.name(v.victim), content.enemies[&v.enemy].name)),
         laid_up: crate::injury::is_laid_up(world, content, id),
         doing: doing(world, content, id),
+        leader_style: format!("{:?}", crate::expedition::temperament(world, content, id)),
     }
 }
 
@@ -555,10 +590,91 @@ fn doing(world: &World, content: &ContentDb, id: CharId) -> Option<DoingSnap> {
     })
 }
 
+fn slot_room(d: &crate::content::DungeonDef, slot: usize) -> usize {
+    d.node_slots()[slot].0
+}
+
+/// Index of a node slot among its room's nodes.
+fn slot_index(d: &crate::content::DungeonDef, slot: usize) -> usize {
+    let room = slot_room(d, slot);
+    d.node_slots()[..slot].iter().filter(|(r, _)| *r == room).count()
+}
+
+/// Where the k-th node of a room sits: spread along its north wall.
+fn node_pos(d: &crate::content::DungeonDef, room: usize, k: usize) -> (f32, f32) {
+    let r = &d.rooms[room];
+    let n = r.nodes.len().max(1) as f32;
+    (r.pos.0 - r.size.0 / 2.0 + (k as f32 + 1.0) * r.size.0 / (n + 1.0), r.pos.1 - r.size.1 / 2.0 + 1.5)
+}
+
+fn map_rooms(
+    world: &World,
+    content: &ContentDb,
+    e: &crate::expedition::Expedition,
+    d: &crate::content::DungeonDef,
+) -> Vec<MapRoomSnap> {
+    use crate::expedition::RoomState;
+    let main = d.main_path(&content.enemies);
+    let goal = d.goal(&content.enemies);
+    let slots = d.node_slots();
+    (0..d.rooms.len())
+        .map(|i| {
+            let r = &d.rooms[i];
+            let state = e.rooms[i];
+            let fighting_here = e.phase == Phase::Fighting && e.room == i;
+            let waiting = matches!(state, RoomState::Unexplored | RoomState::Skipped | RoomState::Sneaked);
+            let enemies = if waiting && !fighting_here {
+                r.enemies
+                    .iter()
+                    .enumerate()
+                    .map(|(slot, id)| {
+                        let def = &content.enemies[id];
+                        // Where the fight would put them.
+                        let (x, z) = (6.0 + slot as f32 * 1.5, (slot as f32 - 1.0) * 2.5);
+                        (def.name.clone(), def.boss, r.pos.0 + x, r.pos.1 + z)
+                    })
+                    .collect()
+            } else {
+                Vec::new()
+            };
+            let nodes = slots
+                .iter()
+                .enumerate()
+                .filter(|(_, (room, _))| *room == i)
+                .enumerate()
+                .map(|(k, (slot, (_, node)))| {
+                    let nd = &content.nodes[node];
+                    let (x, z) = node_pos(d, i, k);
+                    let ruined = world.destroyed_nodes.get(&(d.id.clone(), slot)).is_some_and(|&u| u > world.day());
+                    let done =
+                        state == RoomState::Cleared && !e.gather_queue.iter().any(|(s, _, _)| *s == slot) || ruined;
+                    (nd.name.clone(), nd.profession.clone(), x, z, done)
+                })
+                .collect();
+            MapRoomSnap {
+                name: r.name.clone(),
+                x: r.pos.0,
+                z: r.pos.1,
+                w: r.size.0,
+                h: r.size.1,
+                links: d.neighbors(i).into_iter().filter(|&j| j > i).collect(),
+                state: format!("{state:?}"),
+                main: main.contains(&i),
+                goal: i == goal,
+                enemies,
+                nodes,
+                cache: r.gold.1 > 0 && state != RoomState::Cleared,
+            }
+        })
+        .collect()
+}
+
 fn expedition(world: &World, content: &ContentDb) -> Option<ExpeditionSnap> {
     let e = world.expedition.as_ref()?;
+    let (pos, heading) = e.party_pos(content);
     let d = &content.dungeons[&e.spec.dungeon];
-    let b = e.battle.as_ref();
+    let b = e.battle.as_ref().filter(|_| e.phase == Phase::Fighting);
+    let origin = d.rooms[e.room].pos;
     let units = b
         .map(|b| {
             b.units
@@ -573,8 +689,8 @@ fn expedition(world: &World, content: &ContentDb) -> Option<ExpeditionSnap> {
                     hp: u.hp,
                     max_hp: u.max_hp,
                     shield: u.shield,
-                    x: u.pos[0],
-                    z: u.pos[1],
+                    x: u.pos[0] + origin.0,
+                    z: u.pos[1] + origin.1,
                     state: match u.state {
                         UnitState::Fighting => "Fighting",
                         UnitState::Downed => "Downed",
@@ -598,15 +714,26 @@ fn expedition(world: &World, content: &ContentDb) -> Option<ExpeditionSnap> {
     Some(ExpeditionSnap {
         dungeon: d.id.clone(),
         dungeon_name: d.name.clone(),
-        encounter: e.encounter,
-        encounter_count: d.encounters.len(),
-        encounter_name: d.encounters[e.encounter].name.clone(),
-        phase: match e.phase {
-            Phase::Fighting => "Fighting",
-            Phase::Between => "Between",
-            Phase::Done => "Done",
-        }
-        .into(),
+        room_name: d.rooms[e.room].name.clone(),
+        leader: world.name(e.leader),
+        leader_temper: format!("{:?}", crate::expedition::temperament(world, content, e.leader)),
+        party_x: pos.0,
+        party_z: pos.1,
+        heading_x: heading.0,
+        heading_z: heading.1,
+        party: e
+            .spec
+            .party
+            .iter()
+            .filter(|&&c| world.chars[c].is_active())
+            .map(|&c| (c.to_u64(), world.chars[c].name.clone(), world.chars[c].class.clone()))
+            .collect(),
+        gatherer: e.gather_queue.first().filter(|_| e.phase == Phase::Gathering).map(|(slot, _, who)| {
+            let p = node_pos(d, slot_room(d, *slot), slot_index(d, *slot));
+            (who.to_u64(), p.0, p.1)
+        }),
+        map: map_rooms(world, content, e, d),
+        phase: format!("{:?}", e.phase),
         time: b.map(|b| b.time).unwrap_or(0.0),
         outcome: e.outcome.map(|o| format!("{o:?}")),
         units,
@@ -614,7 +741,12 @@ fn expedition(world: &World, content: &ContentDb) -> Option<ExpeditionSnap> {
             .map(|b| {
                 b.hazards
                     .iter()
-                    .map(|h| HazardSnap { name: h.name.clone(), x: h.pos[0], z: h.pos[1], radius: h.radius })
+                    .map(|h| HazardSnap {
+                        name: h.name.clone(),
+                        x: h.pos[0] + origin.0,
+                        z: h.pos[1] + origin.1,
+                        radius: h.radius,
+                    })
                     .collect()
             })
             .unwrap_or_default(),
@@ -677,12 +809,22 @@ pub fn snapshot(world: &World, content: &ContentDb, log_limit: usize) -> Snapsho
             party_max: d.party.1,
             desc: d.desc.clone(),
             locked: world.lockouts.get(&d.id).is_some_and(|&day| day > today),
-            encounters: d.encounters.iter().map(|e| e.name.clone()).collect(),
+            rooms: {
+                let main = d.main_path(&content.enemies);
+                d.rooms
+                    .iter()
+                    .enumerate()
+                    .map(|(i, r)| {
+                        let foes = r.enemies.iter().map(|e| content.enemies[e].name.clone()).collect();
+                        (r.name.clone(), foes, main.contains(&i))
+                    })
+                    .collect()
+            },
             nodes: d
-                .nodes
+                .node_slots()
                 .iter()
                 .enumerate()
-                .map(|(i, (n, _))| {
+                .map(|(i, (_, n))| {
                     let nd = &content.nodes[n];
                     let up = world.destroyed_nodes.get(&(d.id.clone(), i)).is_none_or(|&until| until <= today);
                     (n.clone(), nd.name.clone(), content.professions[&nd.profession].name.clone(), nd.level, up)
@@ -785,6 +927,7 @@ mod tests {
                 interrupter: None,
                 cooldowns_at: None,
                 gatherers: Default::default(),
+                leader: None,
             },
         };
         let json = serde_json::to_string(&exp).unwrap();
@@ -794,6 +937,7 @@ mod tests {
         }
         let s = snapshot(&sim.world, &content, 10);
         let e = s.expedition.expect("expedition in progress");
-        assert!(e.units.iter().any(|u| u.enemy));
+        assert_eq!(e.map.len(), content.dungeons["ember_mines"].rooms.len());
+        assert!(e.units.iter().any(|u| u.enemy) || e.map.iter().any(|r| !r.enemies.is_empty()), "{:?}", e.log);
     }
 }

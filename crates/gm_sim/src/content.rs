@@ -102,6 +102,33 @@ pub struct Balance {
     pub story: StoryBalance,
     pub hall: HallBalance,
     pub places: PlacesBalance,
+    pub delve: DelveBalance,
+}
+
+/// Exploring a dungeon map: walking, gathering, and how leaders weigh detours.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DelveBalance {
+    /// Party walking speed through passages, meters per second.
+    pub walk_speed: f32,
+    /// Seconds a gatherer spends on one node.
+    pub gather_seconds: f32,
+    /// Beat before setting off, so a decision can be read.
+    pub pause_seconds: f32,
+    /// Gold a leader would trade for one point of expected harm (from a mock fight).
+    pub danger_gold: f32,
+    /// Judgement noise on expected harm: x in [1 - noise, 1 + noise].
+    pub danger_noise: f32,
+    /// Greedy leaders value loot this much more.
+    pub greed_mult: f32,
+    /// Cautious leaders fear harm this much more.
+    pub caution_mult: f32,
+    /// Expected harm above which a leader tries to sneak past avoidable enemies.
+    pub sneak_danger: f32,
+    pub sneak_base: f32,
+    pub sneak_per_rogue: f32,
+    pub sneak_max: f32,
+    /// Extra hours away per room visited (on top of professions.expedition_hours).
+    pub hours_per_room: f32,
 }
 
 /// Where people do things at home: seating at meals, beds, strolls.
@@ -750,10 +777,35 @@ pub enum DungeonKind {
     Raid,
 }
 
+fn default_room_size() -> (f32, f32) {
+    (24.0, 16.0)
+}
+
+/// A room of a dungeon map, in meters. Passages (`links`) join rooms both ways.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct EncounterDef {
+pub struct DungeonRoomDef {
+    pub id: String,
     pub name: String,
+    /// Center of the room on the dungeon map.
+    pub pos: (f32, f32),
+    #[serde(default = "default_room_size")]
+    pub size: (f32, f32),
+    #[serde(default)]
+    pub links: Vec<String>,
+    #[serde(default)]
     pub enemies: Vec<String>,
+    /// The party may try to sneak past these enemies instead of fighting.
+    #[serde(default)]
+    pub avoidable: bool,
+    /// Gathering nodes in the room.
+    #[serde(default)]
+    pub nodes: Vec<String>,
+    /// A cache of gold (min, max); (0, 0) = none.
+    #[serde(default)]
+    pub gold: (i64, i64),
+    /// What the party sees from the doorway, shown when they weigh the detour.
+    #[serde(default)]
+    pub hint: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -764,9 +816,60 @@ pub struct DungeonDef {
     pub level: u32,
     pub party: (usize, usize),
     pub desc: String,
-    pub encounters: Vec<EncounterDef>,
-    #[serde(default)]
-    pub nodes: Vec<(String, usize)>,
+    /// The map. The first room is the entrance; the room with a boss is the goal (else the last).
+    pub rooms: Vec<DungeonRoomDef>,
+}
+
+impl DungeonDef {
+    pub fn room_index(&self, id: &str) -> Option<usize> {
+        self.rooms.iter().position(|r| r.id == id)
+    }
+
+    /// Rooms joined to room `i` by a passage (links count both ways), in data order.
+    pub fn neighbors(&self, i: usize) -> Vec<usize> {
+        let id = &self.rooms[i].id;
+        (0..self.rooms.len())
+            .filter(|&j| {
+                j != i && (self.rooms[i].links.contains(&self.rooms[j].id) || self.rooms[j].links.contains(id))
+            })
+            .collect()
+    }
+
+    pub fn goal(&self, enemies: &BTreeMap<String, EnemyDef>) -> usize {
+        self.rooms
+            .iter()
+            .position(|r| r.enemies.iter().any(|e| enemies.get(e).is_some_and(|d| d.boss)))
+            .unwrap_or(self.rooms.len().saturating_sub(1))
+    }
+
+    /// Shortest route from the entrance to the goal (room indices).
+    pub fn main_path(&self, enemies: &BTreeMap<String, EnemyDef>) -> Vec<usize> {
+        let goal = self.goal(enemies);
+        let mut prev = vec![usize::MAX; self.rooms.len()];
+        let mut queue = std::collections::VecDeque::from([0usize]);
+        prev[0] = 0;
+        while let Some(i) = queue.pop_front() {
+            for j in self.neighbors(i) {
+                if prev[j] == usize::MAX {
+                    prev[j] = i;
+                    queue.push_back(j);
+                }
+            }
+        }
+        let mut path = vec![goal];
+        while *path.last().unwrap() != 0 && prev[*path.last().unwrap()] != usize::MAX {
+            let p = prev[*path.last().unwrap()];
+            path.push(p);
+        }
+        path.reverse();
+        path
+    }
+
+    /// Every gathering node as (room index, node id), flattened; the position in this list
+    /// keys destroyed nodes.
+    pub fn node_slots(&self) -> Vec<(usize, String)> {
+        self.rooms.iter().enumerate().flat_map(|(i, r)| r.nodes.iter().map(move |n| (i, n.clone()))).collect()
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -1558,20 +1661,30 @@ impl ContentDb {
             errs.push("storytellers.ron is empty".into());
         }
         for d in self.dungeons.values() {
-            for (n, after) in &d.nodes {
-                if !self.nodes.contains_key(n) {
-                    errs.push(format!("dungeon '{}' has unknown node '{n}'", d.id));
-                }
-                if *after >= d.encounters.len() {
-                    errs.push(format!("dungeon '{}' node '{n}' comes after missing encounter {after}", d.id));
-                }
+            if d.rooms.is_empty() {
+                errs.push(format!("dungeon '{}' has no rooms", d.id));
+                continue;
             }
-            for enc in &d.encounters {
-                for e in &enc.enemies {
-                    if !self.enemies.contains_key(e) {
-                        errs.push(format!("dungeon '{}' has unknown enemy '{e}'", d.id));
+            for r in &d.rooms {
+                for n in &r.nodes {
+                    if !self.nodes.contains_key(n) {
+                        errs.push(format!("dungeon '{}' room '{}' has unknown node '{n}'", d.id, r.id));
                     }
                 }
+                for e in &r.enemies {
+                    if !self.enemies.contains_key(e) {
+                        errs.push(format!("dungeon '{}' room '{}' has unknown enemy '{e}'", d.id, r.id));
+                    }
+                }
+                for l in &r.links {
+                    if d.room_index(l).is_none() {
+                        errs.push(format!("dungeon '{}' room '{}' links to unknown room '{l}'", d.id, r.id));
+                    }
+                }
+            }
+            let path = d.main_path(&self.enemies);
+            if path.first() != Some(&0) {
+                errs.push(format!("dungeon '{}': no passage from the entrance to the goal", d.id));
             }
         }
         let gap = &self.balance.levels.xp_level_gap;
@@ -1638,7 +1751,7 @@ mod tests {
     #[test]
     fn broken_mod_reference_is_rejected() {
         let mut files = BTreeMap::new();
-        files.insert("dungeons.ron".to_string(), r#"[(id: "x", name: "X", kind: Dungeon, level: 1, party: (1, 5), desc: "", encounters: [(name: "a", enemies: ["nobody"])])]"#.to_string());
+        files.insert("dungeons.ron".to_string(), r#"[(id: "x", name: "X", kind: Dungeon, level: 1, party: (1, 5), desc: "", rooms: [(id: "a", name: "A", pos: (0.0, 0.0), enemies: ["nobody"])])]"#.to_string());
         let err =
             ContentDb::from_layers(&[ContentDb::builtin_layer(), Layer { name: "bad".into(), files }]).unwrap_err();
         assert!(err.contains("nobody"), "{err}");

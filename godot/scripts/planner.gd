@@ -13,12 +13,20 @@ var checks := {}  # member id -> CheckBox
 var gather_box: VBoxContainer
 var gather_picks := {}  # node id -> OptionButton
 var interrupt_pick: OptionButton
+var leader_pick: OptionButton
+var leader_note: Label
 var cooldown_pick: OptionButton
 var count_label: Label
 var error_label: Label
 var dungeons: Array = []
 
 const COOLDOWNS := [[1.0, "On the pull"], [0.6, "Boss at 60%"], [0.3, "Boss at 30%"]]
+const STYLES := {
+	"Greedy": "searches every side passage for loot",
+	"Cautious": "skips fights that aren't worth it, sneaks past what it can",
+	"Reckless": "picks every fight, even for nothing",
+	"Steady": "takes a detour when the loot is worth the risk",
+}
 
 
 func _ready() -> void:
@@ -92,8 +100,19 @@ func _ready() -> void:
 	var right := VBoxContainer.new()
 	right.custom_minimum_size = Vector2(300, 0)
 	cols.add_child(right)
+	var ll := Label.new()
+	ll.text = "Leader (makes the calls on the way)"
+	right.add_child(ll)
+	leader_pick = OptionButton.new()
+	leader_pick.item_selected.connect(func(_i): _leader_note())
+	right.add_child(leader_pick)
+	leader_note = Label.new()
+	leader_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	leader_note.custom_minimum_size = Vector2(290, 0)
+	leader_note.modulate = Color(0.8, 0.85, 1.0)
+	right.add_child(leader_note)
 	var gl := Label.new()
-	gl.text = "Gatherers"
+	gl.text = "\nGatherers"
 	right.add_child(gl)
 	gather_box = VBoxContainer.new()
 	right.add_child(gather_box)
@@ -200,9 +219,12 @@ func _refresh() -> void:
 	var d := _dungeon()
 	var party := _party()
 	count_label.text = "Party: %d (needs %d-%d)  " % [party.size(), int(d["party_min"]), int(d["party_max"])]
-	var t := "[b]%s[/b]\n%s\n\n[b]Encounters[/b]\n" % [d["name"], d["desc"]]
-	for e in d["encounters"]:
-		t += "  • %s\n" % e
+	var t := "[b]%s[/b]\n%s\n\n[b]Map[/b] (the way to the boss must be cleared; side passages are up to the leader)\n" % [d["name"], d["desc"]]
+	for r in d["rooms"]:
+		var foes: Array = r[1]
+		var what: String = ", ".join(foes) if foes.size() > 0 else "no enemies"
+		t += "  %s %s — %s\n" % ["•" if r[2] else "◦", r[0], what]
+	t += "  [color=#a0a0a0](• on the way, ◦ side passage)[/color]\n"
 	t += "\n[b]Resources[/b]\n"
 	for n in d["nodes"]:
 		t += "  • %s — %s %d%s\n" % [n[1], n[2], int(n[3]), "" if n[4] else " [destroyed until reset]"]
@@ -240,6 +262,25 @@ func _refresh() -> void:
 		row.add_child(opt)
 		gather_box.add_child(row)
 		gather_picks[n[0]] = opt
+	var prev_leader := 0
+	if leader_pick.item_count > 0 and leader_pick.selected >= 0:
+		prev_leader = int(leader_pick.get_item_metadata(leader_pick.selected))
+	leader_pick.clear()
+	var best_lead := -1
+	var best_level := -1
+	for id in party:
+		var m := _member(id)
+		leader_pick.add_item("%s (L%d, %s)" % [m["name"], int(m["level"]), m["leader_style"].to_lower()])
+		leader_pick.set_item_metadata(leader_pick.item_count - 1, id)
+		if id == prev_leader:
+			best_lead = leader_pick.item_count - 1
+			best_level = 1000
+		elif int(m["level"]) > best_level:
+			best_level = int(m["level"])
+			best_lead = leader_pick.item_count - 1
+	if best_lead >= 0:
+		leader_pick.select(best_lead)
+	_leader_note()
 	interrupt_pick.clear()
 	interrupt_pick.add_item("anyone")
 	interrupt_pick.set_item_metadata(0, 0)
@@ -247,6 +288,14 @@ func _refresh() -> void:
 		var m := _member(id)
 		interrupt_pick.add_item("%s (%s)" % [m["name"], m["class_name"]])
 		interrupt_pick.set_item_metadata(interrupt_pick.item_count - 1, id)
+
+
+func _leader_note() -> void:
+	if leader_pick.item_count == 0 or leader_pick.selected < 0:
+		leader_note.text = ""
+		return
+	var m := _member(int(leader_pick.get_item_metadata(leader_pick.selected)))
+	leader_note.text = "%s is %s: %s." % [m["name"], m["leader_style"].to_lower(), STYLES.get(m["leader_style"], "")]
 
 
 func build_command() -> String:
@@ -263,6 +312,8 @@ func build_command() -> String:
 		"gatherers": gatherers,
 		"cooldowns_at": COOLDOWNS[cooldown_pick.selected][0],
 	}
+	if leader_pick.item_count > 0 and leader_pick.selected >= 0:
+		spec["leader"] = int(leader_pick.get_item_metadata(leader_pick.selected))
 	var interrupter := int(interrupt_pick.get_item_metadata(max(0, interrupt_pick.selected)))
 	if interrupter != 0:
 		spec["interrupter"] = interrupter

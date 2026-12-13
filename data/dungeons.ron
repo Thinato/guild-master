@@ -1,22 +1,57 @@
-// Expedition destinations. encounters run in order; the last is usually the boss.
-// nodes: gatherable resources reachable after the given encounter (destroyed nodes reset weekly).
+// Expedition destinations: maps of rooms joined by passages (links work both ways).
+// The first room is the entrance; the room with a boss is the goal. The party must clear
+// the rooms on the shortest route to the goal (or sneak past `avoidable` enemies); side
+// rooms are detours their leader weighs: loot (gold caches, gatherable nodes) against the
+// harm a fight would do. Greedy leaders search everything, cautious ones skip risky detours,
+// reckless ones pick every fight. Positions and sizes are in meters.
+// Destroyed nodes regrow at the weekly reset.
 [
     (
         id: "ember_mines", name: "Ember Mines", kind: Dungeon, level: 14, party: (3, 5),
         desc: "Abandoned dwarven mines where the forges never went out.",
-        encounters: [
-            (name: "Mine entrance", enemies: ["slag_golem", "cinder_imp"]),
-            (name: "Collapsed gallery", enemies: ["tunnel_ghoul", "tunnel_ghoul", "cinder_imp"]),
-            (name: "The Great Forge", enemies: ["forgemaster_ulgrin"]),
+        rooms: [
+            (id: "entrance", name: "Mine entrance", pos: (0.0, 0.0), size: (22.0, 16.0),
+                enemies: ["slag_golem", "cinder_imp"], nodes: ["copper_vein"],
+                links: ["gallery", "flooded_shaft", "caved_tunnel"]),
+            (id: "caved_tunnel", name: "Caved-in tunnel", pos: (-30.0, 4.0), size: (12.0, 10.0),
+                hint: "rubble and dust, nothing more"),
+            (id: "flooded_shaft", name: "Flooded shaft", pos: (0.0, -32.0), size: (20.0, 14.0),
+                enemies: ["tunnel_ghoul", "tunnel_ghoul"], nodes: ["iron_vein", "mushroom_bed"], gold: (10, 30),
+                links: ["old_storeroom"],
+                hint: "water drips over iron-streaked walls, and something shambles in the dark"),
+            (id: "old_storeroom", name: "Old dwarven storeroom", pos: (-28.0, -36.0), size: (14.0, 12.0),
+                nodes: ["emberroot_patch"], gold: (40, 90),
+                hint: "rotting crates, and maybe a forgotten strongbox"),
+            (id: "gallery", name: "Collapsed gallery", pos: (36.0, 0.0),
+                enemies: ["tunnel_ghoul", "tunnel_ghoul", "cinder_imp"], nodes: ["iron_vein"],
+                links: ["ember_seam", "antechamber", "ghoul_warren"]),
+            (id: "ghoul_warren", name: "Ghoul warren", pos: (36.0, -32.0), size: (20.0, 14.0),
+                enemies: ["tunnel_ghoul", "tunnel_ghoul", "tunnel_ghoul", "tunnel_ghoul", "cinder_imp"], gold: (5, 15),
+                hint: "the stench of a ghoul nest: bones, and little else"),
+            (id: "ember_seam", name: "The ember seam", pos: (36.0, 32.0), size: (22.0, 14.0),
+                enemies: ["slag_golem", "slag_golem"], nodes: ["emberite_vein", "emberroot_patch"],
+                hint: "a red glow from an emberite seam, and slag golems standing guard"),
+            (id: "antechamber", name: "Forge antechamber", pos: (70.0, 0.0), size: (20.0, 14.0),
+                enemies: ["cinder_imp", "cinder_imp", "cinder_imp"], avoidable: true,
+                links: ["great_forge", "mushroom_grotto"],
+                hint: "imps dozing by the cooling vents"),
+            (id: "mushroom_grotto", name: "Mushroom grotto", pos: (70.0, -30.0), size: (16.0, 12.0),
+                nodes: ["mushroom_bed", "copper_vein"],
+                hint: "pale mushrooms carpeting a quiet grotto"),
+            (id: "great_forge", name: "The Great Forge", pos: (106.0, 0.0), size: (28.0, 20.0),
+                enemies: ["forgemaster_ulgrin"], nodes: ["copper_vein", "mushroom_bed"]),
         ],
-        // Resource table: (node, after which encounter it can be reached).
-        nodes: [("copper_vein", 0), ("iron_vein", 0), ("mushroom_bed", 0), ("iron_vein", 1), ("emberite_vein", 1), ("emberroot_patch", 1), ("copper_vein", 2), ("mushroom_bed", 2)],
     ),
     (
         id: "furnace_lair", name: "The Furnace Lair", kind: Raid, level: 20, party: (8, 10),
         desc: "Beneath the mines, a wyrm sleeps on a bed of slag. Weekly lockout.",
-        encounters: [
-            (name: "Ashmaw's roost", enemies: ["ashmaw"]),
+        rooms: [
+            (id: "slag_tunnels", name: "Slag tunnels", pos: (0.0, 0.0), size: (20.0, 14.0),
+                links: ["roost", "glittering_niche"]),
+            (id: "glittering_niche", name: "Glittering niche", pos: (0.0, -28.0), size: (14.0, 10.0),
+                gold: (60, 140), hint: "coins half-melted into the slag"),
+            (id: "roost", name: "Ashmaw's roost", pos: (40.0, 0.0), size: (34.0, 26.0),
+                enemies: ["ashmaw"]),
         ],
     ),
 ]
