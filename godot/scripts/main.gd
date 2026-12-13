@@ -5,10 +5,14 @@ extends Node3D
 ## User args (after `--`): --seed N, --storyteller ID, --smoke (run headless checks and quit),
 ## --screenshot PATH (save a frame and quit), --frames N, --autoplay DUNGEON (plan and start
 ## an expedition at frame 10 with the suggested party), --fast (max dungeon speed),
+## --hours N (advance the clock N hours first), --speed N (0-4, the time-speed button),
+## --cam X,Z,DIST (camera target and distance),
 ## --quit-when-done (quit once the party is back, printing the report), --menu (show the
 ## start menu even with other args). Without test args the start menu opens first.
 
-const SPEEDS := [0.0, 1.0, 4.0, 12.0]  # in-game hours per real second
+## Real seconds per in-game hour at 1x: a day takes about 14 minutes.
+const HOUR_SECONDS := 35.0
+const SPEEDS := [0.0, 1.0, 3.0, 10.0, 40.0]  # multiples of 1x
 
 var sim
 var snap := {}
@@ -53,7 +57,16 @@ func _ready() -> void:
 		var err: String = sim.new_game(int(args.get("seed", "7")), args.get("storyteller", "chronicler"), "The Lantern Company", false, PackedStringArray())
 		if err != "":
 			push_error(err)
+		if args.has("hours"):
+			sim.advance_hours(int(args["hours"]))
 		_build_game()
+		if args.has("speed"):
+			_set_speed(int(args["speed"]))
+		if args.has("cam"):  # x,z,dist
+			var c: PackedStringArray = args["cam"].split(",")
+			cam_target = Vector3(float(c[0]), 0, float(c[1]))
+			cam_dist = float(c[2])
+			_place_camera()
 		if args.has("smoke"):
 			_smoke_test()
 	else:
@@ -215,7 +228,7 @@ func _process(delta: float) -> void:
 	else:
 		if dungeon != null:
 			_leave_dungeon()
-		hour_accum += delta * SPEEDS[speed]
+		hour_accum += delta * SPEEDS[speed] / HOUR_SECONDS
 		var h := int(hour_accum)
 		if h > 0:
 			hour_accum -= h
@@ -225,7 +238,8 @@ func _process(delta: float) -> void:
 			if day != last_autosave_day:
 				last_autosave_day = day
 				_autosave()
-	hall.update_positions(delta)
+	hall.update_positions(delta, SPEEDS[speed])
+	hall.set_time_of_day(float(int(snap.get("hour", 12))) + hour_accum)
 	if placing != "" and dungeon == null:
 		var cell: Vector2i = hall.ground_cell(camera, get_viewport().get_mouse_position())
 		hall.show_ghost(placing_size, cell)

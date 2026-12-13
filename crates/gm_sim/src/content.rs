@@ -69,6 +69,16 @@ pub enum TraitFlag {
     Cowardly,
     MocksCowards,
     NeverAcceptsSpec,
+    /// Wants a window seat at meals.
+    WantsWindowSeat,
+    /// Prefers to eat alone.
+    Loner,
+    /// As expedition leader: searches every side passage for loot.
+    LootHungry,
+    /// As expedition leader: avoids optional fights.
+    Cautious,
+    /// As expedition leader: picks every fight.
+    Reckless,
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -91,6 +101,26 @@ pub struct Balance {
     pub professions: ProfessionBalance,
     pub story: StoryBalance,
     pub hall: HallBalance,
+    pub places: PlacesBalance,
+}
+
+/// Where people do things at home: seating at meals, beds, strolls.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PlacesBalance {
+    /// Seat choice: weight of (opinion / 100) per tablemate.
+    pub company_weight: f32,
+    /// Seat choice: bonus for a window seat, for those who want one.
+    pub window_weight: f32,
+    /// Seat choice for loners: penalty per tablemate.
+    pub loner_crowd_penalty: f32,
+    /// Food restored when the seating upset them (eats less).
+    pub upset_eat_mult: f32,
+    /// Opinion change between tablemates per shared meal.
+    pub table_chat_opinion: f32,
+    /// Rest restored sleeping on the floor (no free bed).
+    pub floor_rest_mult: f32,
+    /// Chance a member spends a leisure hour outdoors instead of in the common room.
+    pub leisure_outdoor_chance: f32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -152,6 +182,54 @@ pub struct RoomDef {
     #[serde(default)]
     pub build_materials: Vec<(String, u32)>,
     pub tiers: Vec<RoomTier>,
+    /// What stands in the room. Beds, seats, benches and stations are where people do things.
+    #[serde(default)]
+    pub furniture: Vec<FurnitureDef>,
+}
+
+/// Furniture kinds. Each kind has a fixed footprint and fixed spots (see `places.rs`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum FurnitureKind {
+    Bed,
+    Table,
+    Bench,
+    Altar,
+    Anvil,
+    Workbench,
+    Stove,
+    Cauldron,
+    Dummy,
+    Hearth,
+    Crib,
+    Crate,
+    Shelf,
+}
+
+/// A row of furniture in a room: `count` pieces starting at `at` (cells from the room's
+/// corner), each `step` further along.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FurnitureDef {
+    pub kind: FurnitureKind,
+    pub at: (f32, f32),
+    #[serde(default = "one")]
+    pub count: u32,
+    #[serde(default)]
+    pub step: (f32, f32),
+    /// Professions worked here (stations).
+    #[serde(default)]
+    pub professions: Vec<String>,
+}
+
+/// A gathering site in the wilds around the hall (grid coordinates, outside the plot).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct WildSite {
+    pub node: String,
+    pub name: String,
+    pub pos: (f32, f32),
+    /// What working it looks like ("Hunting", "Fishing").
+    pub verb: String,
+    /// Successful harvests per day before the site is picked clean.
+    pub daily: u32,
 }
 
 /// rooms.ron: a mod may override the grid or starting layout, and add/override room kinds.
@@ -163,6 +241,8 @@ pub struct RoomsFile {
     pub start: Option<Vec<(String, i32, i32)>>,
     #[serde(default)]
     pub rooms: Vec<RoomDef>,
+    #[serde(default)]
+    pub wilds: Option<Vec<WildSite>>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -846,6 +926,9 @@ pub struct CalendarBalance {
     pub seasons: Vec<String>,
     pub raid_week_days: u32,
     pub start_year: u32,
+    /// Hour of day a new game starts at.
+    #[serde(default)]
+    pub start_hour: u64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1011,6 +1094,7 @@ pub struct ContentDb {
     pub rooms: BTreeMap<String, RoomDef>,
     pub hall_grid: (i32, i32),
     pub hall_start: Vec<(String, i32, i32)>,
+    pub wilds: Vec<WildSite>,
     pub names: NameLists,
     /// Mods layered over the base game, in load order ("name version").
     pub mods: Vec<String>,
@@ -1203,7 +1287,7 @@ impl ContentDb {
         let (bl, bsrc) = last("balance.ron").ok_or("no balance.ron")?;
         let balance: Balance = parse(&format!("{}/balance.ron", bl.name), bsrc)?;
         let (mut items, mut affixes, mut sets) = (BTreeMap::new(), BTreeMap::new(), BTreeMap::new());
-        let (mut rooms, mut grid, mut start) = (BTreeMap::new(), None, None);
+        let (mut rooms, mut grid, mut start, mut wilds) = (BTreeMap::new(), None, None, None);
         let mut names = NameLists { first: Vec::new(), family: Vec::new() };
         for l in layers {
             if let Some(src) = l.files.get("items.ron") {
@@ -1216,6 +1300,7 @@ impl ContentDb {
                 let f: RoomsFile = parse(&format!("{}/rooms.ron", l.name), src)?;
                 grid = f.grid.or(grid);
                 start = f.start.or(start);
+                wilds = f.wilds.or(wilds);
                 by_id(f.rooms, &mut rooms);
             }
             if let Some(src) = l.files.get("names.ron") {
@@ -1235,6 +1320,7 @@ impl ContentDb {
         let db = ContentDb {
             hall_grid: grid.ok_or("rooms.ron: no grid")?,
             hall_start: start.ok_or("rooms.ron: no start layout")?,
+            wilds: wilds.unwrap_or_default(),
             rooms,
             items,
             affixes,
@@ -1429,6 +1515,18 @@ impl ContentDb {
                 if !self.thoughts.contains_key(t) {
                     errs.push(format!("room '{}' uses unknown thought '{t}'", r.id));
                 }
+            }
+        }
+        for r in self.rooms.values() {
+            for p in r.furniture.iter().flat_map(|f| &f.professions) {
+                if !self.professions.contains_key(p) {
+                    errs.push(format!("room '{}' furniture uses unknown profession '{p}'", r.id));
+                }
+            }
+        }
+        for w in &self.wilds {
+            if !self.nodes.contains_key(&w.node) {
+                errs.push(format!("rooms.ron wilds uses unknown node '{}'", w.node));
             }
         }
         for (k, _, _) in &self.hall_start {

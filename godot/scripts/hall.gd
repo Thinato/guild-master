@@ -1,7 +1,9 @@
 extends Node3D
-## The guild hall in 3D, built from the sim's room list: rooms on a grid (one cell = one
-## meter), members walking to the room their activity uses, gravestones in the memorial hall,
-## and a ghost box while placing a new room. Presentation only.
+## The guild hall in 3D, built from the sim's snapshot: rooms with windows and furniture on a
+## grid (one cell = one meter), the wilds around the plot (woods, pond, quarry, glade), and
+## every member walking to where the sim says they are this hour and doing it there (asleep
+## in a bed, seated at a table, kneeling at the altar, hammering at the anvil, fishing).
+## Day and night follow the in-game clock. Presentation only: the sim decides everything.
 
 const ROOM_COLORS := {
 	"barracks": Color(0.45, 0.38, 0.30), "dining_hall": Color(0.55, 0.42, 0.25),
@@ -18,16 +20,29 @@ const CLASS_COLORS := {
 	"pact_caster": Color(0.60, 0.35, 0.80),
 }
 
+const WOOD := Color(0.45, 0.30, 0.18)
+const DARK_WOOD := Color(0.30, 0.20, 0.12)
+const STONE := Color(0.55, 0.55, 0.58)
+const WALK_SPEED := 1.4  # meters per real second at 1x
+
 var grid := Vector2i(44, 32)
 var rooms: Array = []  # RoomSnap dictionaries
 var room_nodes: Array = []
 var rooms_key := ""
-var people := {}  # id -> {node, label, ring, target}
+var wild_nodes: Array = []
+var wild_labels: Array = []
+var wilds_built := false
+var people := {}  # id -> {node, body, label, ring, bubble, target, facing, pose, name, text, walking}
 var graves := {}  # id -> Node3D
+var deer: Array = []  # {node, target}
 var selected_id := 0
 var selected_room := 0
 var ghost: MeshInstance3D
 var ghost_size := Vector2i.ZERO
+var sun: DirectionalLight3D
+var env: Environment
+var clock := 0.0  # seconds, drives idle animations
+var mats := {}
 
 
 func _ready() -> void:
@@ -40,26 +55,26 @@ func _ready() -> void:
 
 
 func _build_environment() -> void:
-	var env := WorldEnvironment.new()
-	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0.16, 0.18, 0.22)
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.75, 0.75, 0.8)
-	e.ambient_light_energy = 0.6
-	env.environment = e
-	add_child(env)
-	var sun := DirectionalLight3D.new()
+	var we := WorldEnvironment.new()
+	env = Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.16, 0.18, 0.22)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.75, 0.75, 0.8)
+	env.ambient_light_energy = 0.6
+	we.environment = env
+	add_child(we)
+	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-55, -35, 0)
 	sun.light_energy = 1.1
 	sun.shadow_enabled = true
 	add_child(sun)
 	var ground := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(80, 60)
+	plane.size = Vector2(110, 90)
 	ground.mesh = plane
 	ground.position = Vector3(0, -0.05, 0)
-	ground.material_override = _mat(Color(0.28, 0.36, 0.24))
+	ground.material_override = _mat(Color(0.26, 0.34, 0.22))
 	add_child(ground)
 	# Faint plot outline so the buildable area is visible.
 	var plot := MeshInstance3D.new()
@@ -71,13 +86,88 @@ func _build_environment() -> void:
 	add_child(plot)
 
 
-func _mat(c: Color, transparent := false) -> StandardMaterial3D:
+func _mat(c: Color, transparent := false, emission := 0.0) -> StandardMaterial3D:
+	var key := "%s|%s|%s" % [c.to_html(), transparent, emission]
+	if mats.has(key):
+		return mats[key]
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c
 	m.roughness = 0.9
 	if transparent:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if emission > 0.0:
+		m.emission_enabled = true
+		m.emission = c
+		m.emission_energy_multiplier = emission
+	mats[key] = m
 	return m
+
+
+func _box(parent: Node3D, size: Vector3, pos: Vector3, col: Color, emission := 0.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = size
+	mi.mesh = b
+	mi.position = pos
+	mi.material_override = _mat(col, col.a < 1.0, emission)
+	parent.add_child(mi)
+	return mi
+
+
+func _cyl(parent: Node3D, r_top: float, r_bot: float, h: float, pos: Vector3, col: Color, emission := 0.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = r_top
+	c.bottom_radius = r_bot
+	c.height = h
+	c.radial_segments = 12
+	mi.mesh = c
+	mi.position = pos
+	mi.material_override = _mat(col, false, emission)
+	parent.add_child(mi)
+	return mi
+
+
+func _sphere(parent: Node3D, r: float, pos: Vector3, col: Color, emission := 0.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var s := SphereMesh.new()
+	s.radius = r
+	s.height = r * 2.0
+	s.radial_segments = 12
+	s.rings = 6
+	mi.mesh = s
+	mi.position = pos
+	mi.material_override = _mat(col, false, emission)
+	parent.add_child(mi)
+	return mi
+
+
+func _light(parent: Node3D, pos: Vector3, col: Color, energy: float, rng: float) -> void:
+	var l := OmniLight3D.new()
+	l.position = pos
+	l.light_color = col
+	l.light_energy = energy
+	l.omni_range = rng
+	parent.add_child(l)
+
+
+## A billboard label. `screen` keeps it the same size on screen at any zoom (room and site
+## names); otherwise it is sized in the world (names over people).
+func _label(parent: Node3D, text: String, pos: Vector3, size := 56, screen := false) -> Label3D:
+	var label := Label3D.new()
+	label.text = text
+	label.font_size = size
+	label.pixel_size = 0.01
+	if screen:
+		label.fixed_size = true
+		label.pixel_size = 0.0006
+		label.no_depth_test = true
+		label.modulate = Color(1, 1, 1, 0.85)
+	label.outline_size = 12
+	label.position = pos
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	parent.add_child(label)
+	return label
 
 
 ## Grid cell -> world position of the cell's corner.
@@ -93,6 +183,8 @@ func _room_center(r: Dictionary) -> Vector3:
 	return cell_to_world(r["x"] + r["w"] / 2.0, r["y"] + r["h"] / 2.0)
 
 
+# --- rooms -------------------------------------------------------------------------------
+
 func _rebuild_rooms() -> void:
 	for n in room_nodes:
 		n.queue_free()
@@ -103,80 +195,208 @@ func _rebuild_rooms() -> void:
 		var col: Color = ROOM_COLORS.get(r["kind"], Color(0.5, 0.5, 0.5)).lightened(0.12 * r["tier"])
 		if int(r["id"]) == selected_room:
 			col = col.lightened(0.25)
-		var floor := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = Vector3(r["w"], 0.2, r["h"])
-		floor.mesh = box
-		floor.position = center
-		floor.material_override = _mat(col)
-		root.add_child(floor)
-		for side in [Vector3(0, 0, -1), Vector3(-1, 0, 0), Vector3(1, 0, 0)]:
-			var wall := MeshInstance3D.new()
-			var wb := BoxMesh.new()
-			var h: float = 1.0 + 0.3 * r["tier"]
-			wb.size = Vector3(r["w"], h, 0.25) if side.z != 0 else Vector3(0.25, h, r["h"])
-			wall.mesh = wb
-			wall.position = center + Vector3(side.x * r["w"] / 2.0, h / 2.0, side.z * r["h"] / 2.0)
-			wall.material_override = _mat(col.darkened(0.35))
-			root.add_child(wall)
-		var label := Label3D.new()
-		label.text = "%s\n%s" % [r["name"], r["tier_name"]] if r["tier_name"] != r["name"] else r["name"]
-		label.font_size = 56
-		label.pixel_size = 0.01
-		label.outline_size = 12
-		label.position = center + Vector3(0, 1.8, -r["h"] / 2.0)
-		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		root.add_child(label)
+		_box(root, Vector3(r["w"], 0.2, r["h"]), center + Vector3(0, -0.05, 0), col)
+		var wall_h: float = 1.6 + 0.3 * r["tier"]
+		var wall_col := col.darkened(0.35)
+		var w: float = r["w"]
+		var d: float = r["h"]
+		_wall(root, center + Vector3(0, 0, -d / 2.0), w, wall_h, wall_col, false)
+		_wall(root, center + Vector3(-w / 2.0, 0, 0), d, wall_h, wall_col, true)
+		_wall(root, center + Vector3(w / 2.0, 0, 0), d, wall_h, wall_col, true)
+		for f in r.get("furniture", []):
+			_furniture(root, str(f[0]), float(f[1]), float(f[2]), float(f[3]), float(f[4]))
+		var label_text: String = "%s\n%s" % [r["name"], r["tier_name"]] if r["tier_name"] != r["name"] else r["name"]
+		_label(root, label_text, center + Vector3(0, wall_h + 0.6, -d / 2.0), 30, true)
 		add_child(root)
 		room_nodes.append(root)
 
 
-func _room_with(kind: String, activity: String) -> Dictionary:
-	var best := {}
-	for r in rooms:
-		var ok: bool = (kind != "" and r["kind"] == kind) or (activity != "" and r["activities"].has(activity))
-		if ok and (best.is_empty() or r["tier"] > best["tier"]):
-			best = r
-	return best
+## A wall with windows: sill, glass panes between posts, lintel. `along_z` = west/east wall.
+func _wall(parent: Node3D, mid: Vector3, length: float, h: float, col: Color, along_z: bool) -> void:
+	var t := 0.25
+	var sill := 0.6
+	var top := 1.25
+	var axis := Vector3(0, 0, 1) if along_z else Vector3(1, 0, 0)
+	var thick := Vector3(t, 0, 0) if along_z else Vector3(0, 0, t)
+	var sz := func(l: float, height: float) -> Vector3:
+		return axis * l + thick + Vector3(0, height, 0)
+	_box(parent, sz.call(length, sill), mid + Vector3(0, sill / 2.0, 0), col)
+	_box(parent, sz.call(length, h - top), mid + Vector3(0, (top + h) / 2.0, 0), col)
+	var n := maxi(1, int(length / 1.8))
+	var step := length / n
+	for i in n + 1:
+		var off := -length / 2.0 + i * step
+		_box(parent, sz.call(0.3, top - sill), mid + axis * off + Vector3(0, (sill + top) / 2.0, 0), col)
+	_box(parent, axis * length + thick * 0.3 + Vector3(0, top - sill, 0), mid + Vector3(0, (sill + top) / 2.0, 0), Color(0.6, 0.8, 0.95, 0.35))
 
 
-func _spot(r: Dictionary, id: int) -> Vector3:
-	if r.is_empty():
-		return cell_to_world(grid.x / 2.0, grid.y + 2.0)  # outside the gate
-	var h := hash(id)
-	var fx := float(h % 1000) / 1000.0
-	var fz := float((h / 1000) % 1000) / 1000.0
-	return cell_to_world(r["x"] + 0.8 + fx * (r["w"] - 1.6), r["y"] + 0.8 + fz * (r["h"] - 1.6)) + Vector3(0, 0.1, 0)
+func _furniture(parent: Node3D, kind: String, x: float, y: float, w: float, h: float) -> void:
+	var c := cell_to_world(x + w / 2.0, y + h / 2.0)
+	match kind:
+		"Bed":
+			_box(parent, Vector3(w * 0.9, 0.35, h * 0.95), c + Vector3(0, 0.18, 0), DARK_WOOD)
+			_box(parent, Vector3(w * 0.8, 0.1, h * 0.85), c + Vector3(0, 0.4, 0), Color(0.85, 0.82, 0.72))
+			_box(parent, Vector3(w * 0.82, 0.12, h * 0.55), c + Vector3(0, 0.42, -h * 0.15), Color(0.45, 0.25, 0.25))
+			_box(parent, Vector3(w * 0.6, 0.12, 0.3), c + Vector3(0, 0.48, h * 0.32), Color(0.95, 0.95, 0.92))
+		"Table", "Workbench":
+			var top := 0.75 if kind == "Table" else 0.9
+			_box(parent, Vector3(w, 0.08, h), c + Vector3(0, top, 0), WOOD)
+			for sx in [-1, 1]:
+				for sz in [-1, 1]:
+					_box(parent, Vector3(0.08, top, 0.08), c + Vector3(sx * (w / 2.0 - 0.1), top / 2.0, sz * (h / 2.0 - 0.1)), DARK_WOOD)
+			if kind == "Workbench":
+				_box(parent, Vector3(0.3, 0.1, 0.2), c + Vector3(-0.4, top + 0.09, 0), STONE)
+				_box(parent, Vector3(0.5, 0.05, 0.3), c + Vector3(0.4, top + 0.07, 0), Color(0.7, 0.6, 0.4))
+		"Bench":
+			_box(parent, Vector3(w, 0.08, h), c + Vector3(0, 0.45, 0), WOOD)
+			for sx in [-1, 1]:
+				_box(parent, Vector3(0.08, 0.45, h * 0.8), c + Vector3(sx * (w / 2.0 - 0.15), 0.22, 0), DARK_WOOD)
+		"Altar":
+			_box(parent, Vector3(w, 1.0, h), c + Vector3(0, 0.5, 0), Color(0.85, 0.82, 0.75))
+			_box(parent, Vector3(w * 1.05, 0.08, h * 1.05), c + Vector3(0, 1.02, 0), Color(0.75, 0.6, 0.3))
+			for sx in [-0.7, 0.7]:
+				_cyl(parent, 0.04, 0.04, 0.25, c + Vector3(sx, 1.18, 0), Color(1, 0.95, 0.8), 1.5)
+			_light(parent, c + Vector3(0, 1.6, 0.5), Color(1.0, 0.85, 0.6), 0.8, 4.0)
+		"Anvil":
+			_cyl(parent, 0.3, 0.35, 0.45, c + Vector3(0, 0.22, 0), DARK_WOOD)
+			_box(parent, Vector3(0.7, 0.25, 0.32), c + Vector3(0, 0.57, 0), Color(0.22, 0.22, 0.25))
+			_box(parent, Vector3(0.25, 0.12, 0.2), c + Vector3(0.42, 0.62, 0), Color(0.22, 0.22, 0.25))
+		"Stove":
+			_box(parent, Vector3(w, 1.0, h), c + Vector3(0, 0.5, 0), Color(0.45, 0.25, 0.2))
+			_box(parent, Vector3(w * 0.5, 0.3, 0.05), c + Vector3(0, 0.35, h / 2.0), Color(1.0, 0.5, 0.15), 3.0)
+			_light(parent, c + Vector3(0, 0.6, h), Color(1.0, 0.55, 0.25), 0.9, 3.5)
+		"Cauldron":
+			_cyl(parent, 0.45, 0.35, 0.55, c + Vector3(0, 0.3, 0), Color(0.15, 0.15, 0.17))
+			_cyl(parent, 0.4, 0.4, 0.02, c + Vector3(0, 0.58, 0), Color(0.3, 0.9, 0.4), 2.0)
+			_light(parent, c + Vector3(0, 1.0, 0), Color(0.4, 1.0, 0.5), 0.5, 2.5)
+		"Dummy":
+			_cyl(parent, 0.06, 0.06, 1.5, c + Vector3(0, 0.75, 0), DARK_WOOD)
+			_cyl(parent, 0.22, 0.22, 0.7, c + Vector3(0, 1.15, 0), Color(0.8, 0.7, 0.45))
+			_sphere(parent, 0.18, c + Vector3(0, 1.65, 0), Color(0.8, 0.7, 0.45))
+			_box(parent, Vector3(0.9, 0.08, 0.08), c + Vector3(0, 1.3, 0), DARK_WOOD)
+		"Hearth":
+			_cyl(parent, 0.9, 1.0, 0.35, c + Vector3(0, 0.17, 0), STONE)
+			_sphere(parent, 0.35, c + Vector3(0, 0.45, 0), Color(1.0, 0.5, 0.1), 4.0)
+			_light(parent, c + Vector3(0, 1.0, 0), Color(1.0, 0.6, 0.3), 1.6, 7.0)
+		"Crib":
+			_box(parent, Vector3(w * 0.9, 0.5, h * 0.9), c + Vector3(0, 0.25, 0), Color(0.75, 0.65, 0.5))
+			_box(parent, Vector3(w * 0.75, 0.06, h * 0.75), c + Vector3(0, 0.5, 0), Color(0.75, 0.8, 0.95))
+		"Crate":
+			_box(parent, Vector3(w * 0.85, 0.85, h * 0.85), c + Vector3(0, 0.42, 0), Color(0.55, 0.42, 0.25))
+		"Shelf":
+			_box(parent, Vector3(w, 1.8, h), c + Vector3(0, 0.9, 0), DARK_WOOD)
+			for i in 3:
+				_box(parent, Vector3(w * 0.9, 0.15, h * 0.6), c + Vector3(0, 0.45 + i * 0.55, 0.05), Color(0.6, 0.5, 0.35).lightened(i * 0.1))
+		_:
+			_box(parent, Vector3(w, 0.5, h), c + Vector3(0, 0.25, 0), WOOD)
 
+
+# --- the wilds ---------------------------------------------------------------------------
+
+func _build_wilds(wilds: Array) -> void:
+	wilds_built = true
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1234
+	var root := Node3D.new()
+	add_child(root)
+	wild_nodes.append(root)
+	var clearings: Array = []
+	for w in wilds:
+		clearings.append(Vector2(w["x"], w["y"]))
+	var placed := 0
+	var tries := 0
+	while placed < 170 and tries < 3000:
+		tries += 1
+		var p := Vector2(rng.randf_range(-24, grid.x + 24), rng.randf_range(-18, grid.y + 18))
+		if p.x > -2 and p.x < grid.x + 2 and p.y > -2 and p.y < grid.y + 4:
+			continue  # keep the plot and the gate clear
+		var near := false
+		for cl in clearings:
+			if p.distance_to(cl) < 4.5:
+				near = true
+		if near:
+			continue
+		var pos := cell_to_world(p.x, p.y)
+		var s := rng.randf_range(0.8, 1.4)
+		_cyl(root, 0.12 * s, 0.16 * s, 1.2 * s, pos + Vector3(0, 0.6 * s, 0), DARK_WOOD)
+		var green := Color(0.18, 0.38, 0.2).lerp(Color(0.25, 0.45, 0.18), rng.randf())
+		_cyl(root, 0.0, 0.9 * s, 2.2 * s, pos + Vector3(0, 2.1 * s, 0), green)
+		placed += 1
+	for w in wilds:
+		var c := cell_to_world(w["x"], w["y"])
+		match str(w["profession"]):
+			"fishing":
+				_cyl(root, 3.2, 3.2, 0.06, c + Vector3(0, -0.01, 0), Color(0.25, 0.45, 0.7))
+				_box(root, Vector3(0.8, 0.1, 2.5), c + Vector3(-3.0, 0.08, 0), WOOD)  # little jetty
+			"mining":
+				for i in 7:
+					var a := i * 0.9
+					var rs := rng.randf_range(0.5, 1.2)
+					_box(root, Vector3(rs, rs * 0.8, rs), c + Vector3(cos(a) * 2.6, rs * 0.4, sin(a) * 2.6), STONE.darkened(rng.randf() * 0.3))
+				_box(root, Vector3(1.2, 0.5, 0.8), c + Vector3(1.0, 0.25, 1.4), WOOD)  # ore cart
+			"herbalism":
+				for i in 14:
+					var off := Vector3(rng.randf_range(-2.5, 2.5), 0, rng.randf_range(-2.5, 2.5))
+					_cyl(root, 0.03, 0.04, 0.2, c + off + Vector3(0, 0.1, 0), Color(0.9, 0.88, 0.8))
+					_sphere(root, 0.1, c + off + Vector3(0, 0.22, 0), Color(0.75, 0.2, 0.15))
+			"skinning":
+				for i in 3:
+					var dn := Node3D.new()
+					_box(dn, Vector3(0.35, 0.4, 0.9), Vector3(0, 0.65, 0), Color(0.55, 0.38, 0.22))
+					_box(dn, Vector3(0.22, 0.3, 0.3), Vector3(0, 1.0, -0.5), Color(0.55, 0.38, 0.22))
+					for lx in [-0.12, 0.12]:
+						for lz in [-0.35, 0.35]:
+							_box(dn, Vector3(0.06, 0.45, 0.06), Vector3(lx, 0.22, lz), Color(0.4, 0.28, 0.18))
+					dn.position = c + Vector3(rng.randf_range(-3, 3), 0, rng.randf_range(-3, 3))
+					root.add_child(dn)
+					deer.append({"node": dn, "home": c, "target": dn.position, "wait": rng.randf_range(0, 4)})
+		wild_labels.append(_label(root, w["name"], c + Vector3(0, 2.6, 0), 26, true))
+
+
+func _update_wild_labels(wilds: Array) -> void:
+	for i in mini(wilds.size(), wild_labels.size()):
+		var w: Dictionary = wilds[i]
+		wild_labels[i].text = "%s\n%s" % [w["name"], "%d harvests left today" % int(w["left"]) if int(w["left"]) > 0 else "picked clean today"]
+
+
+# --- people ------------------------------------------------------------------------------
 
 func _make_person(m: Dictionary, child: bool) -> Dictionary:
 	var root := Node3D.new()
-	var body := MeshInstance3D.new()
-	var cap := CapsuleMesh.new()
-	cap.radius = 0.32 if not child else 0.2
-	cap.height = 1.5 if not child else 0.9
-	body.mesh = cap
-	body.position = Vector3(0, cap.height / 2, 0)
-	body.material_override = _mat(CLASS_COLORS.get(m["class"], Color.GRAY))
+	var body := Node3D.new()
 	root.add_child(body)
-	var label := Label3D.new()
-	label.font_size = 28
-	label.pixel_size = 0.01
+	var scale := 0.62 if child else 1.0
+	var col: Color = CLASS_COLORS.get(m["class"], Color.GRAY)
+	var torso := MeshInstance3D.new()
+	var cap := CapsuleMesh.new()
+	cap.radius = 0.26 * scale
+	cap.height = 1.15 * scale
+	torso.mesh = cap
+	torso.position = Vector3(0, cap.height / 2.0, 0)
+	torso.material_override = _mat(col)
+	body.add_child(torso)
+	_sphere(body, 0.19 * scale, Vector3(0, cap.height + 0.17 * scale, 0), Color(0.93, 0.78, 0.65))
+	# A nose-ish marker so you can tell which way they face.
+	_box(body, Vector3(0.1, 0.06, 0.12) * scale, Vector3(0, cap.height + 0.17 * scale, -0.2 * scale), Color(0.85, 0.65, 0.55))
+	var label := _label(root, m["name"], Vector3(0, 1.95 * scale, 0), 22)
 	label.outline_size = 8
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.position = Vector3(0, cap.height + 0.4, 0)
-	root.add_child(label)
+	var bubble := _label(root, "", Vector3(0, 2.35 * scale, 0), 40)
 	var ring := MeshInstance3D.new()
 	var torus := TorusMesh.new()
-	torus.inner_radius = 0.45
-	torus.outer_radius = 0.6
+	torus.inner_radius = 0.42
+	torus.outer_radius = 0.55
 	ring.mesh = torus
 	ring.position = Vector3(0, 0.05, 0)
 	ring.material_override = _mat(Color(1, 0.9, 0.2))
 	ring.visible = false
 	root.add_child(ring)
 	add_child(root)
-	return {"node": root, "label": label, "ring": ring, "target": root.position}
+	return {"node": root, "body": body, "label": label, "bubble": bubble, "ring": ring, "target": root.position,
+		"facing": Vector3(0, 0, 1), "pose": "Stand", "name": m["name"], "text": "", "child": child, "walking": false}
+
+
+func _gate() -> Vector3:
+	return cell_to_world(grid.x / 2.0, grid.y + 2.0)
 
 
 ## Bring the 3D hall in line with a snapshot.
@@ -184,6 +404,9 @@ func sync(snap: Dictionary) -> void:
 	var h: Dictionary = snap["hall"]
 	grid = Vector2i(int(h["grid"][0]), int(h["grid"][1]))
 	rooms = h["rooms"]
+	if not wilds_built:
+		_build_wilds(h.get("wilds", []))
+	_update_wild_labels(h.get("wilds", []))
 	var key := str(selected_room)
 	for r in rooms:
 		key += "|%d:%d:%d:%d" % [int(r["id"]), int(r["tier"]), int(r["x"]), int(r["y"])]
@@ -198,25 +421,32 @@ func sync(snap: Dictionary) -> void:
 		for m in snap.get(group, []):
 			var id := int(m["id"])
 			seen[id] = true
-			var room := _room_with("nursery", "") if group == "children" else _room_with("", m["activity"])
-			if room.is_empty() and m["activity"] in ["Leisure", "Sulking"]:
-				room = _room_with("barracks", "")
 			if not people.has(id):
 				people[id] = _make_person(m, group == "children")
-				people[id]["node"].position = _spot(room, id)
+				people[id]["node"].position = _target_of(m)
 			var p: Dictionary = people[id]
-			p["target"] = _spot(room, id)
-			p["node"].visible = m["activity"] != "Expedition"
+			p["target"] = _target_of(m)
+			var d = m.get("doing")
+			var away: bool = m["activity"] == "Expedition" or (d is Dictionary and d["at"] == null)
+			p["node"].visible = not away
+			if d is Dictionary:
+				p["pose"] = str(d["pose"])
+				p["facing"] = Vector3(float(d["facing"][0]), 0, float(d["facing"][1]))
+				p["text"] = str(d["text"])
 			var mood: float = m["mood"]
 			var mood_col := Color(0.9, 0.3, 0.3) if mood < 25 else (Color(0.95, 0.8, 0.3) if mood < 45 else Color(0.6, 0.95, 0.6))
-			p["label"].text = m["name"]
+			p["label"].text = m["name"] + ("\n" + p["text"] if id == selected_id and p["text"] != "" else "")
 			p["label"].modulate = mood_col
 			p["ring"].visible = id == selected_id
+			_set_bubble(p)
 	for id in people.keys():
 		if not seen.has(id):
 			people[id]["node"].queue_free()
 			people.erase(id)
-	var memorial := _room_with("memorial_hall", "")
+	var memorial := {}
+	for r in rooms:
+		if r["kind"] == "memorial_hall":
+			memorial = r
 	var i := 0
 	for f in snap.get("fallen", []):
 		var fid := int(f["id"])
@@ -225,23 +455,36 @@ func sync(snap: Dictionary) -> void:
 		i += 1
 
 
+func _target_of(m: Dictionary) -> Vector3:
+	var d = m.get("doing")
+	if d is Dictionary and d["at"] != null:
+		return cell_to_world(float(d["at"][0]), float(d["at"][1]))
+	return _gate()
+
+
+func _set_bubble(p: Dictionary) -> void:
+	var text: String = p["text"]
+	var b: Label3D = p["bubble"]
+	if text.begins_with("Chatting"):
+		b.text = "..."
+		b.modulate = Color(1, 1, 1)
+	elif text.begins_with("Arguing"):
+		b.text = "!!"
+		b.modulate = Color(1, 0.35, 0.3)
+	elif text.begins_with("Asleep") or text.begins_with("Sleeping"):
+		b.text = "z"
+		b.modulate = Color(0.7, 0.8, 1.0)
+	elif text.begins_with("Sulking"):
+		b.text = "~"
+		b.modulate = Color(0.6, 0.6, 0.9)
+	else:
+		b.text = ""
+
+
 func _make_grave(f: Dictionary, index: int, memorial: Dictionary) -> Node3D:
 	var root := Node3D.new()
-	var stone := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(0.8, 1.0, 0.25)
-	stone.mesh = box
-	stone.position = Vector3(0, 0.5, 0)
-	stone.material_override = _mat(Color(0.6, 0.6, 0.62))
-	root.add_child(stone)
-	var label := Label3D.new()
-	label.text = f["name"]
-	label.font_size = 32
-	label.pixel_size = 0.01
-	label.outline_size = 8
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.position = Vector3(0, 1.4, 0)
-	root.add_child(label)
+	_box(root, Vector3(0.8, 1.0, 0.25), Vector3(0, 0.5, 0), Color(0.6, 0.6, 0.62))
+	_label(root, f["name"], Vector3(0, 1.4, 0), 32).outline_size = 8
 	var cols := 8
 	if memorial.is_empty():
 		root.position = cell_to_world(grid.x + 2 + index % 2 * 1.5, 2 + index / 2 * 1.5)
@@ -252,16 +495,86 @@ func _make_grave(f: Dictionary, index: int, memorial: Dictionary) -> Node3D:
 	return root
 
 
-func update_positions(delta: float) -> void:
+## Per frame: walk people toward their spot, then pose and animate what they're doing.
+## `time_scale` is how much faster than 1x the clock runs (walking keeps up with it).
+func update_positions(delta: float, time_scale := 1.0) -> void:
+	clock += delta
+	var step := WALK_SPEED * maxf(time_scale, 1.0) * delta
 	for id in people:
 		var p: Dictionary = people[id]
 		var node: Node3D = p["node"]
 		var to: Vector3 = p["target"] - node.position
+		to.y = 0
 		var dist := to.length()
-		if dist > 0.05:
-			node.position += to / dist * min(dist, 4.0 * delta)
-			if Vector2(to.x, to.z).length() > 0.01:
-				node.look_at(node.position + Vector3(to.x, 0, to.z), Vector3.UP)
+		var walking := dist > 0.05
+		if walking:
+			node.position += to / dist * minf(dist, step)
+			_face(node, to, delta * 10.0)
+		else:
+			node.position = p["target"]
+			_face(node, p["facing"], delta * 6.0)
+		_pose(p, walking and dist > 0.3, float(id % 97))
+	for d in deer:
+		var n: Node3D = d["node"]
+		var to: Vector3 = d["target"] - n.position
+		if to.length() < 0.1:
+			d["wait"] -= delta * time_scale
+			if d["wait"] <= 0:
+				d["target"] = d["home"] + Vector3(randf_range(-3.5, 3.5), 0, randf_range(-3.5, 3.5))
+				d["wait"] = randf_range(2, 8)
+		else:
+			n.position += to.normalized() * minf(to.length(), 0.8 * maxf(time_scale, 1.0) * delta)
+			_face(n, to, delta * 4.0)
+
+
+func _face(node: Node3D, dir: Vector3, rate: float) -> void:
+	if Vector2(dir.x, dir.z).length() < 0.001:
+		return
+	var want := atan2(-dir.x, -dir.z)  # Godot faces -Z
+	node.rotation.y = lerp_angle(node.rotation.y, want, clampf(rate, 0.0, 1.0))
+
+
+func _pose(p: Dictionary, walking: bool, phase: float) -> void:
+	var body: Node3D = p["body"]
+	var t := clock + phase
+	var s := 0.62 if p["child"] else 1.0
+	var pos := Vector3.ZERO
+	var rot := Vector3.ZERO
+	if walking:
+		pos.y = absf(sin(t * 9.0)) * 0.07
+	else:
+		match p["pose"]:
+			"Sit":
+				pos.y = -0.3 * s
+			"Lie":
+				rot.x = -PI / 2.0
+				pos = Vector3(0, 0.45, 0.65 * s)
+			"Kneel":
+				pos.y = -0.38 * s
+				rot.x = -0.15
+			"Work":
+				rot.x = -0.25 + 0.18 * sin(t * 5.0)
+			"Fight":
+				pos.z = -0.12 * sin(t * 7.0)
+				rot.x = -0.1 + 0.15 * sin(t * 7.0)
+			"Gather":
+				pos.y = -0.25 * s + 0.08 * sin(t * 2.5)
+				rot.x = -0.45
+	body.position = body.position.lerp(pos, 0.25)
+	body.rotation = Vector3(lerp_angle(body.rotation.x, rot.x, 0.25), 0, 0)
+
+
+## Sun, sky and ambient light for an hour of the day (fractional).
+func set_time_of_day(hour: float) -> void:
+	var elev := sin((hour - 6.0) / 12.0 * PI)  # 1 at noon, <0 at night
+	var day := clampf(elev * 1.6, 0.0, 1.0)
+	var dusk := clampf(1.0 - absf(elev) * 3.0, 0.0, 1.0)
+	sun.rotation_degrees = Vector3(-10.0 - 70.0 * maxf(elev, 0.0), -35.0 + (hour - 12.0) * 8.0, 0)
+	sun.light_energy = 0.08 + 1.05 * day
+	sun.light_color = Color(1, 1, 1).lerp(Color(1.0, 0.6, 0.35), dusk)
+	env.background_color = Color(0.04, 0.05, 0.1).lerp(Color(0.45, 0.6, 0.8), day).lerp(Color(0.8, 0.5, 0.35), dusk * 0.5)
+	env.ambient_light_color = Color(0.35, 0.4, 0.6).lerp(Color(0.8, 0.8, 0.82), day)
+	env.ambient_light_energy = 0.3 + 0.35 * day
 
 
 ## Screen-space pick: the person nearest to a screen point (within 40 px), or 0.

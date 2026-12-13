@@ -8,7 +8,8 @@ use crate::world::World;
 /// Decay needs by one hour and restore those the current activity satisfies.
 pub fn update_needs(world: &mut World, content: &ContentDb, who: CharId) {
     let activity = world.chars[who].activity;
-    let room = crate::hall::restore_mult(world, content, activity);
+    let room =
+        crate::hall::restore_mult(world, content, activity) * world.doing.get(&who).map_or(1.0, |d| d.restore_mult);
     if content.balance.activity_restores.contains_key(&activity)
         && let Some(t) = crate::hall::activity_thought(world, content, activity)
     {

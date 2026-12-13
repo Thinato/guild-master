@@ -6,4 +6,9 @@
     (id: "emberroot_patch", name: "Emberroot patch", profession: "herbalism", level: 20, material: "emberroot", yield: (2, 4)),
     (id: "mushroom_bed", name: "Mushroom bed", profession: "herbalism", level: 5, material: "cave_mushroom", yield: (3, 6)),
     (id: "emberite_vein", name: "Emberite vein", profession: "mining", level: 60, material: "emberite_ore", yield: (2, 3), rare: Some(("rough_gem", 0.15))),
+    // Home wilds (see rooms.ron wilds).
+    (id: "deer_trail", name: "Deer trail", profession: "skinning", level: 1, material: "venison", yield: (1, 3)),
+    (id: "forest_mushrooms", name: "Mushroom glade", profession: "herbalism", level: 1, material: "cave_mushroom", yield: (1, 3)),
+    (id: "fishing_pond", name: "Fishing pond", profession: "fishing", level: 1, material: "river_fish", yield: (1, 3)),
+    (id: "old_quarry", name: "Old quarry", profession: "mining", level: 1, material: "copper_ore", yield: (1, 2)),
 ]

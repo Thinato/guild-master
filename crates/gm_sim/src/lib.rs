@@ -19,6 +19,7 @@ pub mod levels;
 pub mod life;
 pub mod loot;
 pub mod mood;
+pub mod places;
 pub mod professions;
 pub mod relations;
 pub mod rng;

@@ -11,6 +11,8 @@
     (id: "emberroot", name: "Emberroot", value: 6, spoil_per_day: 0.05),
     (id: "cave_mushroom", name: "Cave mushroom", value: 3, spoil_per_day: 0.08),
     (id: "linen", name: "Linen", value: 3),
+    (id: "venison", name: "Venison", value: 4, spoil_per_day: 0.1),
+    (id: "river_fish", name: "River fish", value: 3, spoil_per_day: 0.12),
     (id: "hearty_stew", name: "Hearty stew", value: 8, spoil_per_day: 0.1, supply: Some(Food), effect: Some("well_fed")),
     (id: "fire_ward_flask", name: "Flask of Fire Ward", value: 20, supply: Some(Flask), effect: Some("fire_ward")),
     (id: "bandage", name: "Bandage", value: 4, supply: Some(Bandage)),

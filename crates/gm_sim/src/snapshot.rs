@@ -87,6 +87,29 @@ pub struct CharSnap {
     pub effects: Vec<String>,
     pub vendetta: Option<String>,
     pub laid_up: bool,
+    /// What they are doing this hour and where (None while away or before the first hour).
+    pub doing: Option<DoingSnap>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DoingSnap {
+    pub text: String,
+    /// Grid cell position; None = away from the hall.
+    pub at: Option<(f32, f32)>,
+    pub facing: (f32, f32),
+    pub pose: String,
+    pub with: Vec<u64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct WildSnap {
+    pub name: String,
+    pub verb: String,
+    pub profession: String,
+    pub x: f32,
+    pub y: f32,
+    /// Harvests left today.
+    pub left: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -195,6 +218,8 @@ pub struct RoomSnap {
     pub activities: Vec<String>,
     pub stations: Vec<String>,
     pub quality_ceiling: Option<String>,
+    /// Furniture in grid cells: (kind, x, y, w, h).
+    pub furniture: Vec<(String, f32, f32, f32, f32)>,
     /// Next tier: (name, gold, materials text), if any.
     pub upgrade: Option<(String, i64, String)>,
 }
@@ -230,6 +255,7 @@ pub struct HallSnap {
     pub wage: i64,
     pub expected_wage: i64,
     pub capacity: u32,
+    pub wilds: Vec<WildSnap>,
 }
 
 fn materials_text(content: &ContentDb, mats: &[(String, u32)]) -> String {
@@ -258,6 +284,10 @@ pub fn hall(world: &World, content: &ContentDb) -> HallSnap {
                 stations: def.stations.iter().map(|s| content.professions[s].name.clone()).collect(),
                 quality_ceiling: (!def.stations.is_empty())
                     .then(|| format!("{:?}", t.quality_ceiling.unwrap_or(crate::content::Quality::Legendary))),
+                furniture: crate::places::pieces(content, r)
+                    .into_iter()
+                    .map(|(p, _)| (format!("{:?}", p.kind), p.x, p.y, p.w, p.h))
+                    .collect(),
                 upgrade: def
                     .tiers
                     .get(r.tier + 1)
@@ -338,6 +368,22 @@ pub fn hall(world: &World, content: &ContentDb) -> HallSnap {
         wage: world.wage,
         expected_wage: (avg_level * content.balance.hall.expected_wage_per_level).round() as i64,
         capacity: crate::hall::capacity(world, content),
+        wilds: content
+            .wilds
+            .iter()
+            .enumerate()
+            .map(|(i, w)| {
+                let used = world.wild_harvests.get(&i).filter(|(d, _)| *d == world.day()).map_or(0, |(_, n)| *n);
+                WildSnap {
+                    name: w.name.clone(),
+                    verb: w.verb.clone(),
+                    profession: content.nodes[&w.node].profession.clone(),
+                    x: w.pos.0,
+                    y: w.pos.1,
+                    left: w.daily.saturating_sub(used),
+                }
+            })
+            .collect(),
     }
 }
 
@@ -483,7 +529,30 @@ pub fn character(world: &World, content: &ContentDb, id: CharId) -> CharSnap {
             .as_ref()
             .map(|v| format!("Avenge {} against {}", world.name(v.victim), content.enemies[&v.enemy].name)),
         laid_up: crate::injury::is_laid_up(world, content, id),
+        doing: doing(world, content, id),
     }
+}
+
+fn doing(world: &World, content: &ContentDb, id: CharId) -> Option<DoingSnap> {
+    let c = &world.chars[id];
+    if c.activity == crate::content::Activity::Expedition {
+        let place = world.expedition.as_ref().map(|e| content.dungeons[&e.spec.dungeon].name.clone());
+        return Some(DoingSnap {
+            text: format!("Away at {}", place.unwrap_or_else(|| "an expedition".into())),
+            at: None,
+            facing: (0.0, 1.0),
+            pose: "Stand".into(),
+            with: Vec::new(),
+        });
+    }
+    let d = world.doing.get(&id)?;
+    Some(DoingSnap {
+        text: d.text.clone(),
+        at: d.at,
+        facing: d.facing,
+        pose: format!("{:?}", d.pose),
+        with: d.with.iter().map(|w| w.to_u64()).collect(),
+    })
 }
 
 fn expedition(world: &World, content: &ContentDb) -> Option<ExpeditionSnap> {

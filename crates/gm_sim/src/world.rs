@@ -84,6 +84,12 @@ pub struct World {
     pub next_log_seq: u64,
     /// Headless convenience: auto-assign preferred specs at the unlock level.
     pub auto_spec: bool,
+    /// What everyone at home is doing this hour (recomputed every tick).
+    #[serde(default)]
+    pub doing: std::collections::BTreeMap<CharId, crate::places::Doing>,
+    /// Wild site index -> (day, harvests that day).
+    #[serde(default)]
+    pub wild_harvests: std::collections::BTreeMap<usize, (i64, u32)>,
 }
 
 impl World {
@@ -125,6 +131,8 @@ impl World {
             log: Vec::new(),
             next_log_seq: 0,
             auto_spec: false,
+            doing: Default::default(),
+            wild_harvests: Default::default(),
         }
     }
 

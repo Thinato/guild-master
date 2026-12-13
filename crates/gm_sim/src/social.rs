@@ -47,12 +47,14 @@ pub fn interact(world: &mut World, content: &ContentDb, a: CharId, b: CharId) {
     let friction = crate::faith::friction(world, content, a, b);
     if world.rng.chance(p_argue + friction) {
         argue(world, content, a, b);
+        crate::places::note_interaction(world, a, b, "Arguing");
         if friction > 0.0 {
             world.add_thought(content, a, crate::ids::thought::FAITH_CLASH, Some(b));
             world.add_thought(content, b, crate::ids::thought::FAITH_CLASH, Some(a));
         }
         return;
     }
+    crate::places::note_interaction(world, a, b, "Chatting");
     let faith_bonus =
         if crate::faith::same_faith(world, a, b) { content.balance.faith.same_faith_chat_bonus } else { 0.0 };
     for (x, y) in [(a, b), (b, a)] {

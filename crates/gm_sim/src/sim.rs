@@ -177,11 +177,28 @@ impl Sim {
                 world.chars[id].spec = world.chars[id].preferred_spec.clone();
             }
         }
+        world.tick = content.balance.calendar.start_hour;
         let mut sim = Sim { content, world };
         for id in sim.world.active_ids() {
             crate::mood::refresh(&mut sim.world, &sim.content, id);
         }
+        sim.place_everyone();
         sim
+    }
+
+    /// Put everyone where the current hour's schedule says (without spending the hour).
+    fn place_everyone(&mut self) {
+        let (w, c) = (&mut self.world, &*self.content);
+        let scheduled = c.balance.schedule[(w.tick % HOURS_PER_DAY) as usize];
+        for id in w.active_ids() {
+            w.chars[id].activity = scheduled;
+        }
+        crate::places::assign(w, c);
+        for id in w.active_ids() {
+            if w.chars[id].activity == Activity::Work {
+                crate::places::place_worker(w, c, id, &crate::professions::WorkDone::Chores);
+            }
+        }
     }
 
     pub fn apply(&mut self, cmd: Command) -> Result<(), String> {
@@ -283,9 +300,13 @@ impl Sim {
             } else if !matches!(ch.activity, Activity::Expedition | Activity::Sulking) {
                 ch.activity = scheduled;
             }
+        }
+        crate::places::assign(w, c);
+        for id in w.active_ids() {
             crate::mood::update_needs(w, c, id);
             if w.chars[id].activity == Activity::Work {
-                crate::professions::work_hour(w, c, id);
+                let done = crate::professions::work_hour(w, c, id);
+                crate::places::place_worker(w, c, id, &done);
             }
             if w.chars[id].activity == Activity::Pray {
                 let temple = crate::hall::restore_mult(w, c, Activity::Pray);

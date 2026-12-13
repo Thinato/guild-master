@@ -74,9 +74,10 @@ func _build_top_bar() -> void:
 	info_label = Label.new()
 	info_label.custom_minimum_size = Vector2(560, 0)
 	h.add_child(info_label)
-	for i in 4:
+	for i in 5:
 		var b := Button.new()
-		b.text = ["Pause", "1x", "2x", "3x"][i]
+		b.text = ["Pause", "1x", "3x", "10x", "40x"][i]
+		b.tooltip_text = ["Stop the clock (Space)", "A day takes about 14 minutes", "A day takes about 5 minutes", "A day takes under 1.5 minutes", "A day takes about 20 seconds"][i]
 		b.toggle_mode = true
 		b.pressed.connect(func(): speed_changed.emit(i))
 		h.add_child(b)
@@ -382,7 +383,8 @@ func _update_detail(snap: Dictionary) -> void:
 		return
 	var t := "[b][font_size=20]%s[/font_size][/b]  (%s, age %d)\n" % [m["full_name"], m["status"], int(m["age"])]
 	t += "Level %d %s — %s (%s)\n" % [int(m["level"]), m["class_name"], m["spec_name"] if m["spec_name"] else "no spec", m["role"]]
-	t += "Mood [color=%s]%d[/color] — %s\n" % [mood_color(m["mood"]), int(m["mood"]), m["activity"]]
+	var doing: String = m["doing"]["text"] if m.get("doing") is Dictionary else m["activity"]
+	t += "Mood [color=%s]%d[/color] — %s\n" % [mood_color(m["mood"]), int(m["mood"]), doing]
 	t += "Faith: %s (favor %d)\n" % [m["god"] if m["god"] else "faithless", int(m["favor"])]
 	t += "Traits: %s\n" % ", ".join(m["traits"])
 	if m["vendetta"]:

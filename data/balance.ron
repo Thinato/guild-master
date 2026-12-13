@@ -5,6 +5,8 @@
         seasons: ["Spring", "Summer", "Autumn", "Winter"],
         raid_week_days: 7,
         start_year: 412,
+        // A new game starts at dawn, just before breakfast.
+        start_hour: 6,
     ),
     mood: (
         baseline: 50.0,
@@ -28,11 +30,12 @@
         Sleep, Sleep, Sleep, Sleep, Sleep, Sleep, Sleep,
         Eat, Work, Work, Work, Work, Eat,
         Work, Work, Work, Work, Train,
-        Socialize, Socialize, Pray, Leisure, Sleep, Sleep,
+        Eat, Socialize, Pray, Leisure, Sleep, Sleep,
     ],
     activity_restores: {
         Sleep: [(Rest, 0.14), (Comfort, 0.01)],
-        Eat: [(Food, 0.55)],
+        // Three meals a day, shared at the tables (company counts for a little social need).
+        Eat: [(Food, 0.45), (Social, 0.08)],
         Socialize: [(Social, 0.30)],
         Pray: [(Faith, 0.45)],
         Leisure: [(Comfort, 0.35)],
@@ -317,5 +320,17 @@
         repair_kit_points: 40.0,
         repair_kit_threshold: 75.0,
         demolish_refund: 0.5,
+    ),
+    // Where people do things at home (seating at meals, beds, strolls).
+    places: (
+        company_weight: 1.0,
+        window_weight: 0.6,
+        loner_crowd_penalty: 0.5,
+        // Upset at the table (couldn't sit with their favorite, no window seat, a rival
+        // beside them, a crowded table for a loner): eats less, unless already hungry.
+        upset_eat_mult: 0.8,
+        table_chat_opinion: 0.3,
+        floor_rest_mult: 0.6,
+        leisure_outdoor_chance: 0.3,
     ),
 )

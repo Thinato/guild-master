@@ -53,6 +53,7 @@ mod tests {
             seasons: vec!["Spring".into(), "Summer".into(), "Autumn".into(), "Winter".into()],
             raid_week_days: 7,
             start_year: 412,
+            start_hour: 0,
         }
     }
 
