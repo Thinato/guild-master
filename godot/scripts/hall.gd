@@ -20,6 +20,8 @@ const CLASS_COLORS := {
 	"pact_caster": Color(0.60, 0.35, 0.80),
 }
 
+const Models = preload("res://scripts/models.gd")
+const KK := "res://assets/kaykit/"
 const WOOD := Color(0.45, 0.30, 0.18)
 const DARK_WOOD := Color(0.30, 0.20, 0.12)
 const STONE := Color(0.55, 0.55, 0.58)
@@ -230,8 +232,38 @@ func _wall(parent: Node3D, mid: Vector3, length: float, h: float, col: Color, al
 	_box(parent, axis * length + thick * 0.3 + Vector3(0, top - sill, 0), mid + Vector3(0, (sill + top) / 2.0, 0), Color(0.6, 0.8, 0.95, 0.35))
 
 
+func _place(parent: Node3D, node: Node3D, pos: Vector3) -> bool:
+	if node == null:
+		return false
+	node.position = pos
+	parent.add_child(node)
+	return true
+
+
 func _furniture(parent: Node3D, kind: String, x: float, y: float, w: float, h: float) -> void:
 	var c := cell_to_world(x + w / 2.0, y + h / 2.0)
+	# KayKit models where there's a good fit; primitives otherwise.
+	match kind:
+		"Bed":
+			if _place(parent, Models.prop(KK + "furniture/bed_single_A.gltf", w * 0.95, h * 0.95, PI), c):
+				return
+		"Table":
+			if _place(parent, Models.prop(KK + "furniture/table_medium_long.gltf", w, h), c):
+				var corner := cell_to_world(x, y)
+				for seat in [[0.5, -0.35, 0.0], [1.5, -0.35, 0.0], [0.5, 1.35, PI], [1.5, 1.35, PI]]:
+					_place(parent, Models.prop(KK + "furniture/chair_A_wood.gltf", 0.0, 0.0, seat[2]), corner + Vector3(seat[0], 0, seat[1]))
+				_place(parent, Models.prop(KK + "dungeon/plate_food_A.glb", 0.3, 0.3), c + Vector3(-0.4, 0.7, 0))
+				return
+		"Crate":
+			if _place(parent, Models.prop(KK + "dungeon/box_large.glb", w * 0.85, h * 0.85), c):
+				return
+		"Shelf":
+			if _place(parent, Models.prop(KK + "dungeon/shelves.glb", w, h), c):
+				return
+		"Workbench":
+			if _place(parent, Models.prop(KK + "dungeon/table_medium.glb", w, h), c):
+				_place(parent, Models.prop(KK + "furniture/book_set.gltf"), c + Vector3(0.4, 0.75, 0))
+				return
 	match kind:
 		"Bed":
 			_box(parent, Vector3(w * 0.9, 0.35, h * 0.95), c + Vector3(0, 0.18, 0), DARK_WOOD)
@@ -367,17 +399,29 @@ func _make_person(m: Dictionary, child: bool) -> Dictionary:
 	root.add_child(body)
 	var scale := 0.62 if child else 1.0
 	var col: Color = CLASS_COLORS.get(m["class"], Color.GRAY)
-	var torso := MeshInstance3D.new()
-	var cap := CapsuleMesh.new()
-	cap.radius = 0.26 * scale
-	cap.height = 1.15 * scale
-	torso.mesh = cap
-	torso.position = Vector3(0, cap.height / 2.0, 0)
-	torso.material_override = _mat(col)
-	body.add_child(torso)
-	_sphere(body, 0.19 * scale, Vector3(0, cap.height + 0.17 * scale, 0), Color(0.93, 0.78, 0.65))
-	# A nose-ish marker so you can tell which way they face.
-	_box(body, Vector3(0.1, 0.06, 0.12) * scale, Vector3(0, cap.height + 0.17 * scale, -0.2 * scale), Color(0.85, 0.65, 0.55))
+	var fig := Models.character(m["class"], child)
+	if fig.is_empty():
+		var torso := MeshInstance3D.new()
+		var cap := CapsuleMesh.new()
+		cap.radius = 0.26 * scale
+		cap.height = 1.15 * scale
+		torso.mesh = cap
+		torso.position = Vector3(0, cap.height / 2.0, 0)
+		torso.material_override = _mat(col)
+		body.add_child(torso)
+		_sphere(body, 0.19 * scale, Vector3(0, cap.height + 0.17 * scale, 0), Color(0.93, 0.78, 0.65))
+	else:
+		body.add_child(fig["node"])
+		# A class-colored disc underfoot, so classes sharing a model stay readable.
+		var disc := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.32 * scale
+		cyl.bottom_radius = 0.32 * scale
+		cyl.height = 0.02
+		disc.mesh = cyl
+		disc.position = Vector3(0, 0.02, 0)
+		disc.material_override = _mat(col)
+		root.add_child(disc)
 	var label := _label(root, m["name"], Vector3(0, 1.95 * scale, 0), 22)
 	label.outline_size = 8
 	var bubble := _label(root, "", Vector3(0, 2.35 * scale, 0), 40)
@@ -392,7 +436,8 @@ func _make_person(m: Dictionary, child: bool) -> Dictionary:
 	root.add_child(ring)
 	add_child(root)
 	return {"node": root, "body": body, "label": label, "bubble": bubble, "ring": ring, "target": root.position,
-		"facing": Vector3(0, 0, 1), "pose": "Stand", "name": m["name"], "text": "", "child": child, "walking": false}
+		"facing": Vector3(0, 0, 1), "pose": "Stand", "name": m["name"], "text": "", "child": child, "walking": false,
+		"fig": fig}
 
 
 func _gate() -> Vector3:
@@ -536,6 +581,15 @@ func _face(node: Node3D, dir: Vector3, rate: float) -> void:
 
 func _pose(p: Dictionary, walking: bool, phase: float) -> void:
 	var body: Node3D = p["body"]
+	var fig: Dictionary = p["fig"]
+	if not fig.is_empty():
+		var pose: String = "Walk" if walking else p["pose"]
+		Models.play(fig, pose)
+		var y := 0.0
+		if pose == "Lie" and not str(p["text"]).begins_with("Sleeping on the floor"):
+			y = 0.42  # on the mattress
+		body.position = body.position.lerp(Vector3(0, y, 0), 0.25)
+		return
 	var t := clock + phase
 	var s := 0.62 if p["child"] else 1.0
 	var pos := Vector3.ZERO

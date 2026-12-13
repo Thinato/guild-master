@@ -173,6 +173,8 @@ pub struct UnitSnap {
     pub casting: Option<String>,
     pub cast_progress: f32,
     pub target: Option<usize>,
+    /// Enemies: what to draw them with.
+    pub look: Option<crate::content::Look>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -223,8 +225,8 @@ pub struct MapRoomSnap {
     pub state: String,
     pub main: bool,
     pub goal: bool,
-    /// Enemies waiting here (not while fighting them): (name, boss, x, z).
-    pub enemies: Vec<(String, bool, f32, f32)>,
+    /// Enemies waiting here (not while fighting them): (name, boss, x, z, look).
+    pub enemies: Vec<(String, bool, f32, f32, Option<crate::content::Look>)>,
     /// Nodes: (name, profession, x, z, gathered or ruined).
     pub nodes: Vec<(String, String, f32, f32, bool)>,
     /// An unopened gold cache.
@@ -631,7 +633,7 @@ fn map_rooms(
                         let def = &content.enemies[id];
                         // Where the fight would put them.
                         let (x, z) = (6.0 + slot as f32 * 1.5, (slot as f32 - 1.0) * 2.5);
-                        (def.name.clone(), def.boss, r.pos.0 + x, r.pos.1 + z)
+                        (def.name.clone(), def.boss, r.pos.0 + x, r.pos.1 + z, def.look.clone())
                     })
                     .collect()
             } else {
@@ -707,6 +709,7 @@ fn expedition(world: &World, content: &ContentDb) -> Option<ExpeditionSnap> {
                         .map(|c| (1.0 - (c.ends_at - b.time).max(0.0) / 3.0).clamp(0.0, 1.0))
                         .unwrap_or(0.0),
                     target: u.target,
+                    look: u.enemy_id.as_ref().and_then(|e| content.enemies[e].look.clone()),
                 })
                 .collect()
         })

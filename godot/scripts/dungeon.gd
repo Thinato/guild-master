@@ -29,6 +29,8 @@ var walkers := {}  # char id -> {node, body}
 var clock := 0.0
 var mats := {}
 
+const Models = preload("res://scripts/models.gd")
+const KK := "res://assets/kaykit/dungeon/"
 const SPEEDS := [1, 2, 4, 8]
 const CLASS_COLORS := {
 	"warrior": Color(0.70, 0.45, 0.25), "mage": Color(0.35, 0.55, 0.95), "priest": Color(0.95, 0.95, 0.90),
@@ -106,12 +108,38 @@ func _build_map(map: Array) -> void:
 			var mid := (a + b) / 2.0
 			var corridor := _box(self, Vector3(3.2, 0.1, a.distance_to(b)), mid + Vector3(0, -0.04, 0), Color(0.2, 0.16, 0.14))
 			corridor.look_at_from_position(mid + Vector3(0, -0.04, 0), b + Vector3(0, -0.04, 0), Vector3.UP)
+			var steps := int(a.distance_to(b) / 2.8)
+			for k in steps + 1:
+				var tile := Models.prop(KK + "floor_dirt_large.glb", 2.8, 2.8, corridor.rotation.y)
+				if tile != null:
+					tile.position = a.lerp(b, float(k) / maxf(steps, 1)) + Vector3(0, -0.02, 0)
+					add_child(tile)
 	for i in map.size():
 		var r: Dictionary = map[i]
 		var c := Vector3(r["x"], 0, r["z"])
 		var w: float = r["w"]
 		var h: float = r["h"]
 		var floor := _box(self, Vector3(w, 0.2, h), c + Vector3(0, -0.1, 0), STATE_COLORS["Unexplored"])
+		var nx := int(ceil(w / 2.8))
+		var nz := int(ceil(h / 2.8))
+		for ix in nx:
+			for iz in nz:
+				var tile := Models.prop(KK + "floor_tile_large.glb", w / nx, h / nz)
+				if tile != null:
+					tile.position = c + Vector3(-w / 2.0 + (ix + 0.5) * w / nx, 0.0, -h / 2.0 + (iz + 0.5) * h / nz)
+					add_child(tile)
+		# Back wall with mounted torches, for depth.
+		var segs := int(w / 2.8)
+		for k in segs:
+			var wall := Models.prop(KK + "wall.glb")
+			if wall != null:
+				wall.position = c + Vector3(-w / 2.0 + (k + 0.5) * w / segs, 0, -h / 2.0 - 0.3)
+				add_child(wall)
+				if k % 3 == 1:
+					var t := Models.prop(KK + "torch_mounted.glb")
+					if t != null:
+						t.position = wall.position + Vector3(0, 1.6, 0.45)
+						add_child(t)
 		var curb := Color(0.35, 0.3, 0.28)
 		for side in [-1, 1]:
 			_box(self, Vector3(w, 0.35, 0.4), c + Vector3(0, 0.17, side * h / 2.0), curb)
@@ -119,6 +147,11 @@ func _build_map(map: Array) -> void:
 		for sx in [-1, 1]:
 			for sz in [-1, 1]:
 				var p := c + Vector3(sx * (w / 2.0 - 0.6), 0, sz * (h / 2.0 - 0.6))
+				var model := Models.prop(KK + "pillar.glb")
+				if model != null:
+					model.position = p
+					add_child(model)
+					continue
 				var pillar := MeshInstance3D.new()
 				var cyl := CylinderMesh.new()
 				cyl.top_radius = 0.45
@@ -169,7 +202,13 @@ func _update_map(map: Array) -> void:
 			if not waiting.has(key):
 				var n := Node3D.new()
 				var s := 3.0 if en[1] else 1.1
-				_box(n, Vector3(s, s * 1.2, s), Vector3(0, s * 0.6, 0), Color(0.85, 0.25, 0.2) if en[1] else Color(0.55, 0.28, 0.24))
+				var fig := _enemy_figure(en[4])
+				if fig.is_empty():
+					_box(n, Vector3(s, s * 1.2, s), Vector3(0, s * 0.6, 0), Color(0.85, 0.25, 0.2) if en[1] else Color(0.55, 0.28, 0.24))
+				else:
+					n.add_child(fig["node"])
+					Models.play(fig, "Idle")
+					s = 1.6 * float(en[4].get("scale", 1.0))
 				var l := Label3D.new()
 				l.text = en[0]
 				l.font_size = 26
@@ -182,8 +221,8 @@ func _update_map(map: Array) -> void:
 				n.position = Vector3(en[2], 0, en[3])
 				add_child(n)
 				waiting[key] = n
-			# Idle sway so they read as alive.
-			waiting[key].rotation.y = sin(clock * 0.7 + slot) * 0.4
+			# Facing the party's side of the room, swaying a little.
+			waiting[key].rotation.y = -PI / 2.0 + sin(clock * 0.7 + slot) * 0.3
 		for k in r["nodes"].size():
 			var nd: Array = r["nodes"][k]
 			var key := "%d:%d" % [i, k]
@@ -209,9 +248,11 @@ func _update_map(map: Array) -> void:
 			node_meshes[key]["glow"].visible = not nd[4]
 		var has_cache: bool = r["cache"]
 		if has_cache and not caches.has(i):
-			var chest := Node3D.new()
-			_box(chest, Vector3(1.0, 0.6, 0.7), Vector3(0, 0.3, 0), Color(0.45, 0.3, 0.15))
-			_box(chest, Vector3(1.05, 0.12, 0.75), Vector3(0, 0.62, 0), Color(0.85, 0.7, 0.25), 1.0)
+			var chest: Node3D = Models.prop(KK + "chest_gold.glb", 1.1, 0.95)
+			if chest == null:
+				chest = Node3D.new()
+				_box(chest, Vector3(1.0, 0.6, 0.7), Vector3(0, 0.3, 0), Color(0.45, 0.3, 0.15))
+				_box(chest, Vector3(1.05, 0.12, 0.75), Vector3(0, 0.62, 0), Color(0.85, 0.7, 0.25), 1.0)
 			chest.position = Vector3(r["x"] + r["w"] / 2.0 - 2.0, 0, r["z"] + r["h"] / 2.0 - 2.0)
 			add_child(chest)
 			caches[i] = chest
@@ -312,10 +353,28 @@ func _unit_color(u: Dictionary) -> Color:
 	return Color.GRAY
 
 
-func _person(col: Color) -> Dictionary:
+func _enemy_figure(look) -> Dictionary:
+	if not (look is Dictionary):
+		return {}
+	return Models.figure(str(look["model"]), float(look.get("scale", 1.0)), look.get("tint"))
+
+
+func _class_of(char_id) -> String:
+	for m in snap.get("members", []):
+		if int(m["id"]) == int(char_id):
+			return m["class"]
+	return ""
+
+
+func _person(col: Color, cls := "") -> Dictionary:
 	var root := Node3D.new()
 	var body := Node3D.new()
 	root.add_child(body)
+	var fig := Models.character(cls) if cls != "" else {}
+	if not fig.is_empty():
+		body.add_child(fig["node"])
+		add_child(root)
+		return {"node": root, "body": body, "fig": fig}
 	var torso := MeshInstance3D.new()
 	var cap := CapsuleMesh.new()
 	cap.radius = 0.3
@@ -333,22 +392,31 @@ func _person(col: Color) -> Dictionary:
 	head.material_override = _mat(Color(0.93, 0.78, 0.65))
 	body.add_child(head)
 	add_child(root)
-	return {"node": root, "body": body}
+	return {"node": root, "body": body, "fig": {}}
 
 
 func _make_unit(u: Dictionary) -> Dictionary:
 	var root: Node3D
 	var body: Node3D
 	var size := 1.0
+	var fig := {}
 	if u["enemy"]:
 		root = Node3D.new()
 		size = 3.0 if u["boss"] else 1.2
-		body = _box(root, Vector3(size, size * 1.2, size), Vector3(0, size * 0.6, 0), _unit_color(u))
+		fig = _enemy_figure(u.get("look"))
+		if fig.is_empty():
+			body = _box(root, Vector3(size, size * 1.2, size), Vector3(0, size * 0.6, 0), _unit_color(u))
+		else:
+			body = Node3D.new()
+			body.add_child(fig["node"])
+			root.add_child(body)
+			size = 1.2 * float(u["look"].get("scale", 1.0))
 		add_child(root)
 	else:
-		var p := _person(_unit_color(u))
+		var p := _person(_unit_color(u), _class_of(u["char_id"]))
 		root = p["node"]
 		body = p["body"]
+		fig = p["fig"]
 	var label := Label3D.new()
 	label.font_size = 28
 	label.pixel_size = 0.01
@@ -359,7 +427,7 @@ func _make_unit(u: Dictionary) -> Dictionary:
 	var bar_bg := _box(root, Vector3(1.6, 0.12, 0.12), Vector3(0, size * 1.2 + 0.55, 0), Color(0.1, 0.1, 0.1))
 	var bar := _box(root, Vector3(1.6, 0.14, 0.14), bar_bg.position, Color(0.2, 0.85, 0.3) if not u["enemy"] else Color(0.9, 0.2, 0.2))
 	root.position = Vector3(u["x"], 0, u["z"])
-	return {"node": root, "label": label, "bar": bar, "body": body}
+	return {"node": root, "label": label, "bar": bar, "body": body, "fig": fig}
 
 
 ## Walking column, gatherer at the node, idle huddle: positions from the party's spot.
@@ -375,7 +443,7 @@ func _update_walkers(e: Dictionary) -> void:
 		var id := int(p[0])
 		seen[id] = true
 		if not walkers.has(id):
-			walkers[id] = _person(CLASS_COLORS.get(str(p[2]), Color.GRAY))
+			walkers[id] = _person(CLASS_COLORS.get(str(p[2]), Color.GRAY), str(p[2]))
 			walkers[id]["node"].position = pos
 			walkers[id]["target"] = pos
 			walkers[id]["gathering"] = false
@@ -404,6 +472,13 @@ func _animate(delta: float) -> void:
 		var to: Vector3 = w["target"] - n.position
 		var dist := to.length()
 		var body: Node3D = w["body"]
+		var wfig: Dictionary = w["fig"]
+		if not wfig.is_empty():
+			Models.play(wfig, "Walk" if dist > 0.3 else ("Gather" if w["gathering"] else "Idle"), maxf(1.0, rate))
+			if dist > 0.05:
+				n.position += to / dist * minf(dist, 4.0 * rate * delta)
+				n.rotation.y = lerp_angle(n.rotation.y, atan2(-to.x, -to.z), clampf(delta * 8.0, 0, 1))
+			continue
 		if dist > 0.05:
 			n.position += to / dist * minf(dist, 4.0 * rate * delta)
 			n.rotation.y = lerp_angle(n.rotation.y, atan2(-to.x, -to.z), clampf(delta * 8.0, 0, 1))
@@ -450,7 +525,26 @@ func sync(s: Dictionary) -> void:
 			units[idx]["name"] = u["name"]
 		var v: Dictionary = units[idx]
 		var node: Node3D = v["node"]
-		node.position = node.position.lerp(Vector3(u["x"], 0, u["z"]), 0.5)
+		var dest := Vector3(u["x"], 0, u["z"])
+		var moving := node.position.distance_to(dest) > 0.05
+		node.position = node.position.lerp(dest, 0.5)
+		var ufig: Dictionary = v["fig"]
+		if not ufig.is_empty():
+			var st: String = u["state"]
+			var act := "Fight"
+			if st in ["Downed", "Dead"]:
+				act = "Downed"
+			elif moving:
+				act = "Walk"
+			elif u["casting"] or (not u["enemy"] and u["role"] in ["Healer", "Support"]):
+				act = "Cast"
+			Models.play(ufig, act, float(SPEEDS[speed]))
+			# Face the target.
+			var tgt = u.get("target")
+			if tgt != null and units.has(int(tgt)):
+				var to: Vector3 = units[int(tgt)]["node"].position - node.position
+				if to.length() > 0.1:
+					v["body"].rotation.y = atan2(-to.x, -to.z)
 		var frac: float = clamp(u["hp"] / max(1.0, u["max_hp"]), 0.0, 1.0)
 		v["bar"].scale = Vector3(max(frac, 0.001), 1, 1)
 		v["bar"].position.x = -0.8 * (1.0 - frac)
@@ -464,7 +558,8 @@ func sync(s: Dictionary) -> void:
 			txt = "» " + txt + " «"
 		v["label"].text = txt
 		v["label"].modulate = Color(1, 0.4, 0.3) if u["casting"] else Color.WHITE
-		node.rotation_degrees.z = 90.0 if state in ["Downed", "Dead"] else 0.0
+		if ufig.is_empty():
+			node.rotation_degrees.z = 90.0 if state in ["Downed", "Dead"] else 0.0
 		node.visible = state != "Fled"
 	for idx in units.keys():
 		if not seen.has(idx):

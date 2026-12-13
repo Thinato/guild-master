@@ -768,6 +768,20 @@ pub struct EnemyDef {
     pub drops: u32,
     #[serde(default)]
     pub gold: (i64, i64),
+    /// How it looks (presentation only).
+    #[serde(default)]
+    pub look: Option<Look>,
+}
+
+/// A model to draw something with: a model name (KayKit character or a custom model),
+/// a size multiplier and an optional color tint. Presentation only.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Look {
+    pub model: String,
+    #[serde(default = "one_f")]
+    pub scale: f32,
+    #[serde(default)]
+    pub tint: Option<(f32, f32, f32)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

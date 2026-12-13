@@ -7,12 +7,13 @@
 //   Summon(enemy, count)     calls adds
 //   Enrage                   damage multiplier (balance.combat.enrage_mult) from first_at onward
 // loot: (item, weight) table; drops: how many items; gold: (min, max).
+// look: what to draw it with (presentation only): a model (KayKit character or res://assets/models/NAME.glb), scale, tint.
 [
-    (id: "cinder_imp", name: "Cinder Imp", level: 13, hp: 260.0, damage: 14.0, swing: 2.0, range: 12.0, domain: Fire, armor: 10.0, gold: (2, 6)),
-    (id: "slag_golem", name: "Slag Golem", level: 14, hp: 520.0, damage: 22.0, swing: 2.6, range: 2.5, domain: Physical, armor: 60.0, gold: (4, 10)),
-    (id: "tunnel_ghoul", name: "Tunnel Ghoul", level: 13, hp: 340.0, damage: 16.0, swing: 2.0, range: 2.5, domain: Physical, armor: 20.0, undead: true, gold: (3, 8)),
+    (id: "cinder_imp", look: Some((model: "Skeleton_Mage", scale: 0.8, tint: Some((1.0, 0.45, 0.2)))), name: "Cinder Imp", level: 13, hp: 260.0, damage: 14.0, swing: 2.0, range: 12.0, domain: Fire, armor: 10.0, gold: (2, 6)),
+    (id: "slag_golem", look: Some((model: "Skeleton_Warrior", scale: 1.35, tint: Some((0.45, 0.4, 0.4)))), name: "Slag Golem", level: 14, hp: 520.0, damage: 22.0, swing: 2.6, range: 2.5, domain: Physical, armor: 60.0, gold: (4, 10)),
+    (id: "tunnel_ghoul", look: Some((model: "Skeleton_Minion", tint: Some((0.6, 0.8, 0.55)))), name: "Tunnel Ghoul", level: 13, hp: 340.0, damage: 16.0, swing: 2.0, range: 2.5, domain: Physical, armor: 20.0, undead: true, gold: (3, 8)),
     (
-        id: "forgemaster_ulgrin", name: "Forgemaster Ulgrin", level: 16, hp: 9500.0, damage: 38.0, swing: 2.4, range: 2.5,
+        id: "forgemaster_ulgrin", look: Some((model: "Skeleton_Warrior", scale: 2.0, tint: Some((1.0, 0.55, 0.3)))), name: "Forgemaster Ulgrin", level: 16, hp: 9500.0, damage: 38.0, swing: 2.4, range: 2.5,
         domain: Fire, armor: 50.0, boss: true,
         drops: 2, gold: (60, 120),
         loot: [("forgemasters_hammer", 1.0), ("slag_etched_band", 1.0), ("emberforged_helm", 1.0), ("cinderweave_robe", 1.0), ("imp_hide_vest", 1.0), ("ulgrins_ward", 0.7), ("smouldering_wand", 1.0), ("tunnel_rifle", 0.8), ("ghoulbone_dagger", 0.8)],
@@ -24,7 +25,7 @@
         ],
     ),
     (
-        id: "ashmaw", name: "Ashmaw, the Furnace Wyrm", level: 20, hp: 62000.0, damage: 55.0, swing: 2.2, range: 3.0,
+        id: "ashmaw", look: Some((model: "Wyrm", scale: 1.0, tint: None)), name: "Ashmaw, the Furnace Wyrm", level: 20, hp: 62000.0, damage: 55.0, swing: 2.2, range: 3.0,
         domain: Fire, armor: 70.0, boss: true,
         drops: 4, gold: (300, 500),
         loot: [("ashmaw_fang", 1.0), ("furnace_heart", 0.8), ("wyrmscale_breastplate", 1.0), ("wyrmhide_jerkin", 1.0), ("smoldering_mantle", 1.0), ("wyrmscale_hauberk", 1.0), ("cinder_scepter", 1.0)],

@@ -327,7 +327,7 @@ func _enter_dungeon() -> void:
 	hall.visible = false
 	ui.visible = false
 	cam_target = Vector3(-3, 0, 1)
-	cam_dist = 30.0
+	cam_dist = 22.0
 	_place_camera()
 	refresh()
 
