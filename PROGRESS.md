@@ -1,7 +1,34 @@
 # Progress
 
 ## Current milestone
-M11 done — all design-doc milestones (M0-M11) complete
+M11 done — all design-doc milestones (M0-M11) complete.
+**Status (2026-12-12): the user is play-testing the Godot build and will send feedback.**
+Next session: read their feedback, fix/tune, keep tests + smoke green, commit + push.
+
+## Resume checklist (after compaction)
+1. Read PROGRESS.md (this), DECISIONS.md, CLAUDE.md; `git status --short --branch`.
+2. Verify everything still passes:
+   `cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace`
+   then `./scripts/smoke-godot.sh` (rebuilds the bridge; 3 headless Godot runs).
+3. See the game: `godot --path godot -- --screenshot /tmp/x.png --frames 120` (skips the
+   menu), add `--tab N` (0 Character, 1 Guild, 2 Hall, 3 Work, 4 Memorial), `--room ID`,
+   `--planner furnace_lair`, `--autoplay ember_mines [--fast] [--seed N]`, `--menu`. View
+   the PNG with the Read tool. `--menu-new` / `--smoke` / `--quit-when-done` are headless tests.
+4. Headless tools: `cargo run --release -p gm_cli -- help` (mood, soak, faith, combat,
+   loot, craft, story, balance, slice, hall, saves).
+
+## Code map
+- `crates/gm_sim/src/`: `sim.rs` (Sim facade, Command enum, tick, step/run expedition),
+  `world.rs` (all state), `content.rs` (defs, layered loader, validate), `ids.rs` (thought/
+  effect ids used in code), `mood.rs`, `levels.rs`, `specs.rs`, `relations.rs`, `social.rs`,
+  `life.rs` (births/deaths/grief/funerals), `faith.rs` (favor, tides), `combat.rs` (Battle +
+  resolve), `injury.rs`, `items.rs`, `loot.rs`, `professions.rs`, `expedition.rs`,
+  `storyteller.rs` (events, rivals, mental breaks), `hall.rs` (rooms, wages, supplies),
+  `snapshot.rs` (JSON view for Godot), `save.rs`.
+- `crates/gm_godot/src/lib.rs`: `GuildSim` RefCounted bridge.
+- `godot/scripts/`: `main.gd` (controller, args, autosave), `menu.gd`, `hall.gd` (3D hall),
+  `ui.gd` (panels/tabs), `planner.gd` (expedition planner), `dungeon.gd` (combat view).
+- `data/*.ron` content + balance; `mods/`, `example_mods/`.
 
 ## Done
 - M0: Cargo workspace (`gm_sim`, `gm_cli`, `gm_godot`), CI (fmt, clippy -D warnings, tests,
@@ -126,6 +153,12 @@ M11 done — all design-doc milestones (M0-M11) complete
 - Save migrations once SAVE_VERSION moves past 1.
 
 ## Gotchas
+- My multi-edit python scripts abort at the first non-matching snippet (rustfmt reflows
+  code); always check which edits landed before moving on. `git mv -k` silently skips
+  untracked files.
+- GDScript: `var x := dict["k"] * 2` can't infer a type; write `var x: float = ...`.
+- ron needs the `integer128` feature (ChaCha RNG state in saves).
+- Test runs must not autosave: main.gd `testing` flag guards `_autosave`.
 - Godot: run `godot --headless --path godot --import` after adding scripts; macOS has no
   `timeout`, use `perl -e 'alarm 120; exec @ARGV' godot ...`. JSON numbers come back as
   floats in GDScript: always `int(id)` before sending ids in commands.
