@@ -15,6 +15,7 @@ var gather_picks := {}  # node id -> OptionButton
 var interrupt_pick: OptionButton
 var leader_pick: OptionButton
 var leader_note: Label
+var leader_chosen := 0  # member id the player picked as leader (0 = default: highest level)
 var cooldown_pick: OptionButton
 var count_label: Label
 var error_label: Label
@@ -104,7 +105,9 @@ func _ready() -> void:
 	ll.text = "Leader (makes the calls on the way)"
 	right.add_child(ll)
 	leader_pick = OptionButton.new()
-	leader_pick.item_selected.connect(func(_i): _leader_note())
+	leader_pick.item_selected.connect(func(i):
+		leader_chosen = int(leader_pick.get_item_metadata(i))
+		_leader_note())
 	right.add_child(leader_pick)
 	leader_note = Label.new()
 	leader_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -262,9 +265,7 @@ func _refresh() -> void:
 		row.add_child(opt)
 		gather_box.add_child(row)
 		gather_picks[n[0]] = opt
-	var prev_leader := 0
-	if leader_pick.item_count > 0 and leader_pick.selected >= 0:
-		prev_leader = int(leader_pick.get_item_metadata(leader_pick.selected))
+	var prev_leader := leader_chosen
 	leader_pick.clear()
 	var best_lead := -1
 	var best_level := -1
