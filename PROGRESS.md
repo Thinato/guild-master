@@ -3,7 +3,8 @@
 ## Current milestone
 M11 done — all design-doc milestones (M0-M11) complete.
 **Status (2026-12-12): play-test round 1 feedback addressed (living hall + dungeon maps, see
-"Play-test 1" below). 3D models done (KayKit + Blender-made). Waiting on the next round of feedback.**
+"Play-test 1" below). 3D models done (KayKit + Blender-made). Next session (user's call, 2026-12-12): developer
+experience features — ask/plan what they want first if not specified.**
 
 ## Resume checklist (after compaction)
 1. Read PROGRESS.md (this), DECISIONS.md, CLAUDE.md; `git status --short --branch`.
@@ -184,6 +185,15 @@ M11 done — all design-doc milestones (M0-M11) complete.
 - Save migrations once SAVE_VERSION moves past 1.
 
 ## Gotchas
+- Blender: `/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup
+  --python tools/blender/make_models.py` (Blender 5.3; the glTF exporter maps Z-up to Y-up,
+  helpers in the script take game axes). Preview models in Godot with a throwaway
+  `extends SceneTree` script run via `godot --path godot -s script.gd` (non-headless, save
+  `get_root().get_texture().get_image()`).
+- KayKit models face +Z; `models.gd` rotates them by PI. Commit Godot `.import` files (Godot's
+  recommendation); `godot/.godot/` stays ignored.
+- `models.gd` figure scale: characters 0.8 x 0.7 m/unit, children 0.5; `prop()` fits a model
+  to the sim's furniture footprint.
 - My multi-edit python scripts abort at the first non-matching snippet (rustfmt reflows
   code); always check which edits landed before moving on. `git mv -k` silently skips
   untracked files.
