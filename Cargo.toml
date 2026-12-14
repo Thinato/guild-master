@@ -22,3 +22,11 @@ unsafe_code = "forbid"
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
+
+# The hall simulates every minute: unoptimized, the sim is too slow for the soak tests and
+# for playing on a debug build of the bridge. Optimize it (and its dependencies) in dev too.
+[profile.dev.package.gm_sim]
+opt-level = 2
+
+[profile.dev.package."*"]
+opt-level = 2

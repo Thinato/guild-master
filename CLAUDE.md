@@ -27,8 +27,10 @@ non-obvious (a user correction, a gotcha, a pitfall, an approach that worked), w
 3. **Determinism.** All randomness goes through `world.rng` (ChaCha8, seeded). Use
    `BTreeMap`/`BTreeSet`/`Vec` for anything iterated; never iterate a `HashMap` in sim logic.
    Same seed + same command log ⇒ same game.
-4. **Fixed tick.** World tick = 1 in-game hour. Combat runs its own fixed sub-tick
-   (`balance.combat.dt`). The engine never drives game logic with frame delta.
+4. **Fixed tick.** The hall steps one in-game minute at a time (`Sim::step_minute`);
+   `world.tick` counts hours (hourly/daily systems run as the hour turns). Combat runs its
+   own fixed sub-tick (`balance.combat.dt`). The engine never drives game logic with frame
+   delta: Godot only interpolates between the last two minutes.
 5. **Cross the engine boundary once per frame/tick**, not per entity: Godot calls
    `step`, `send_command`, `snapshot_json`.
 6. Every milestone ends with passing tests plus a demo command (`gm_cli`) or runnable scene.
@@ -37,7 +39,7 @@ non-obvious (a user correction, a gotcha, a pitfall, an approach that worked), w
 - `cargo test --workspace` — all tests
 - `cargo clippy --workspace --all-targets -- -D warnings` — lint (CI-enforced)
 - `cargo fmt --all` — format
-- `cargo run -p gm_cli -- help` — list demos
+- `cargo run -p gm_cli -- help` — list demos (`day` prints a day at the hall minute by minute)
 - `./scripts/check-engine-free.sh` — dependency rule check
 - `python3 kb/test_kb.py && python3 kb/kb.py check` — knowledge base tests and note format
 - `./scripts/build-godot.sh` — build the gdext library into `godot/bin/`

@@ -18,15 +18,21 @@ full expedition through the planner and dungeon screens. It expects `godot` on y
 `perl` (used as a timeout), and writes logs to `/tmp/gm_smoke.log` and `/tmp/gm_autoplay.log`.
 
 ## What you're looking at
-**The guild hall.** Your 12 members live on a daily schedule, and you can see each of them
-doing it: asleep in their bed in the barracks, seated at the dining tables for breakfast,
-lunch and supper, hammering at the anvil, kneeling at the altar, drilling at the training
-dummies, chatting ("...") or arguing ("!!") around the hearth in the common room. When
-there's nothing to craft, gatherers go out into the wilds around the hall: hunting at the
-deer trail, fishing at the pond, foraging mushrooms, quarrying copper (each site gives a few
-harvests a day). Others do chores in the storehouse or stroll outside in their free hour.
-Injured members lie in the infirmary, children play in the nursery, and the fallen get a
-gravestone in the memorial hall. Day and night follow the clock.
+**The guild hall.** Your 12 members live minute by minute, and every one of them is
+somewhere doing something you can watch. When one job ends they pick the next: a meal if
+they're hungry, bed if they're exhausted, otherwise whatever the hour is for (sleep, meals,
+work, free time). Then they walk there, around walls and through doorways, and do it. Nobody
+teleports and nobody moves while the game is paused. You'll see them file into the dining
+hall at breakfast and arrive one by one, sit down beside the people they like and linger to
+chat. At work they head for the anvil or the stove, or out into the wilds around the hall:
+hunting at the deer trail, fishing at the pond, foraging mushrooms, quarrying copper (each
+site gives a few harvests a day). Gatherers carry their haul back to the storehouse once
+their arms are full. Free time (evening, prayer, leisure) goes to whatever each person needs
+most: kneeling at the altar, keeping company by the hearth, or a stroll outside. Two free
+people near each other may strike up a conversation ("...") or an argument ("!!"), and the
+second walks over. Injured members lie in the infirmary, children play in the nursery, and
+the fallen get a gravestone in the memorial hall. Day and night follow the clock. Click
+someone to see what they're doing right now.
 
 **Meals matter.** Everyone picks a seat: next to the people they like, a window seat if
 they're a Daydreamer, an empty table if they're a Loner. Sitting with their partner or best

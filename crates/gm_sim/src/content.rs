@@ -148,6 +148,31 @@ pub struct PlacesBalance {
     pub floor_rest_mult: f32,
     /// Chance a member spends a leisure hour outdoors instead of in the common room.
     pub leisure_outdoor_chance: f32,
+    /// Walking pace in hall cells (metres) per in-game minute.
+    pub walk_speed: f32,
+    /// How long a meal takes, in minutes at the table.
+    pub meal_minutes: u32,
+    /// At mealtimes, people eat if their food need is below this.
+    pub meal_appetite: f32,
+    /// Outside sleeping hours, a sleeper gets up once rest reaches this.
+    pub wake_rest: f32,
+    /// How long a conversation lasts, in minutes.
+    pub chat_minutes: u32,
+    /// How close (in cells) two free people must be to strike up a conversation.
+    pub chat_radius: f32,
+    /// Gatherers head back to the storeroom once they carry this many materials.
+    pub haul_at: u32,
+    /// Minutes spent putting a haul away.
+    pub haul_minutes: u32,
+    /// Minutes at one chore before moving to the next.
+    pub chore_minutes: u32,
+    /// Minutes before a strolling member picks a new spot to wander to.
+    pub stroll_minutes: u32,
+    /// Free time: how much the hour's scheduled activity counts in picking what to do
+    /// (added to the need deficit of praying / socializing / relaxing).
+    pub schedule_nudge: f32,
+    /// Free time: minutes someone stays with a pastime before switching once its need is met.
+    pub free_min_minutes: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -264,6 +289,9 @@ pub struct WildSite {
 pub struct RoomsFile {
     #[serde(default)]
     pub grid: Option<(i32, i32)>,
+    /// Width of the doorway in the middle of each wall, in cells.
+    #[serde(default)]
+    pub door: Option<f32>,
     #[serde(default)]
     pub start: Option<Vec<(String, i32, i32)>>,
     #[serde(default)]
@@ -1210,6 +1238,8 @@ pub struct ContentDb {
     pub rivals: BTreeMap<String, RivalDef>,
     pub rooms: BTreeMap<String, RoomDef>,
     pub hall_grid: (i32, i32),
+    /// Doorway width in the middle of each room wall.
+    pub hall_door: f32,
     pub hall_start: Vec<(String, i32, i32)>,
     pub wilds: Vec<WildSite>,
     pub names: NameLists,
@@ -1404,7 +1434,7 @@ impl ContentDb {
         let (bl, bsrc) = last("balance.ron").ok_or("no balance.ron")?;
         let balance: Balance = parse(&format!("{}/balance.ron", bl.name), bsrc)?;
         let (mut items, mut affixes, mut sets) = (BTreeMap::new(), BTreeMap::new(), BTreeMap::new());
-        let (mut rooms, mut grid, mut start, mut wilds) = (BTreeMap::new(), None, None, None);
+        let (mut rooms, mut grid, mut start, mut wilds, mut door) = (BTreeMap::new(), None, None, None, None);
         let mut names = NameLists { first: Vec::new(), family: Vec::new() };
         for l in layers {
             if let Some(src) = l.files.get("items.ron") {
@@ -1416,6 +1446,7 @@ impl ContentDb {
             if let Some(src) = l.files.get("rooms.ron") {
                 let f: RoomsFile = parse(&format!("{}/rooms.ron", l.name), src)?;
                 grid = f.grid.or(grid);
+                door = f.door.or(door);
                 start = f.start.or(start);
                 wilds = f.wilds.or(wilds);
                 by_id(f.rooms, &mut rooms);
@@ -1436,6 +1467,7 @@ impl ContentDb {
         }
         let db = ContentDb {
             hall_grid: grid.ok_or("rooms.ron: no grid")?,
+            hall_door: door.ok_or("rooms.ron: no door width")?,
             hall_start: start.ok_or("rooms.ron: no start layout")?,
             wilds: wilds.unwrap_or_default(),
             rooms,

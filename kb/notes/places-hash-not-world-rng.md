@@ -6,7 +6,7 @@ tags: [sim, places, determinism, rng]
 # Placement uses a hash, not the world RNG
 
 ## Context
-Writing or changing anything in `crates/gm_sim/src/places.rs` (seats, beds, loose standing spots, leisure outdoors, seat order at meals) or other code that only decides *where* someone stands or which of several equal spots they get.
+Writing or changing job destinations in `crates/gm_sim/src/agents.rs` (loose standing spots via `places::loose`, stroll and chore destinations, the outdoor-leisure roll) or other code that only decides *where* someone stands or which of several equal spots they get. (Conversations are different: whether two people talk is a game rule, so `agents::chats` uses `world.rng`.)
 
 ## Rule
 Pick with `mix(id.to_u64(), world.tick)` (or a salt) and `frac(h, shift)`, not `world.rng`. `world.rng` is only for rolls that are game rules (combat, events, deaths, sneaking past enemies).

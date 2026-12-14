@@ -2,9 +2,11 @@
 
 ## Current milestone
 M11 done — all design-doc milestones (M0-M11) complete.
-**Status (2026-12-12): play-test round 1 feedback addressed (living hall + dungeon maps, see
-"Play-test 1" below). 3D models done (KayKit + Blender-made). Next session (user's call, 2026-12-12): developer
-experience features — ask/plan what they want first if not specified.**
+**Status (2026-12-14): play-test 2 in progress: the hall now lives minute by minute
+(RimWorld-style: real positions, walking with pathfinding, need-driven jobs; see "Play-test
+2" below). User approved all four phases: (1) minute clock + positions + pathing + pause
+fix, (2) jobs replace the timetable, (3) meals/chats emerge from what people do, (4)
+rebalance. Knowledge base in `kb/` (read it first; see CLAUDE.md).**
 
 ## Resume checklist (after compaction)
 1. Read PROGRESS.md (this), DECISIONS.md, CLAUDE.md; `git status --short --branch`.
@@ -17,7 +19,8 @@ experience features — ask/plan what they want first if not specified.**
    `--hours N` (advance the clock first), `--speed 0-4`, `--cam X,Z,DIST` (zoom in). View
    the PNG with the Read tool. `--menu-new` / `--smoke` / `--quit-when-done` are headless tests.
 4. Headless tools: `cargo run --release -p gm_cli -- help` (mood, soak, faith, combat,
-   loot, craft, story, balance, slice, hall, saves).
+   loot, craft, story, balance, slice, hall, saves, day). `day [--days N] [--seed N]` prints
+   a day at the hall: a line each time someone starts doing something new.
 
 ## Code map
 - `crates/gm_sim/src/`: `sim.rs` (Sim facade, Command enum, tick, step/run expedition),
@@ -26,7 +29,8 @@ experience features — ask/plan what they want first if not specified.**
   `life.rs` (births/deaths/grief/funerals), `faith.rs` (favor, tides), `combat.rs` (Battle +
   resolve), `injury.rs`, `items.rs`, `loot.rs`, `professions.rs`, `expedition.rs`,
   `storyteller.rs` (events, rivals, mental breaks), `hall.rs` (rooms, wages, supplies),
-  `places.rs` (furniture spots, who is where doing what each hour, meal seating, beds),
+  `places.rs` (furniture and the spots on it), `agents.rs` (life minute by minute: jobs,
+  walking, needs, meals, chats, hauling), `nav.rs` (walking grid, A*, doorways),
   `snapshot.rs` (JSON view for Godot), `save.rs`.
 - `crates/gm_godot/src/lib.rs`: `GuildSim` RefCounted bridge.
 - `godot/scripts/`: `main.gd` (controller, args, autosave), `menu.gd`, `hall.gd` (3D hall),
@@ -168,6 +172,20 @@ experience features — ask/plan what they want first if not specified.**
     column, fights in place, camera follows.
   - gm_cli slice raid gate raised to avg level 20 (more trash XP now arrives before gear).
 
+- Play-test 2 (user: "everything seems turn based... if I pause they keep moving... I want
+  RimWorld"): the hall steps one in-game minute at a time; `world.tick` still counts hours.
+  - `agents.rs`: per person a position, path and job; jobs chosen by urgent needs, then the
+    hour's schedule, then work priorities; free hours are one need-driven block (pray /
+    keep company / relax or stroll); needs drain per minute and refill only while doing the
+    job; work credited every 60 worked minutes; gatherers carry their haul to the storehouse;
+    meals pick seats on setting off and react on sitting down; conversations start between
+    free people within 8 m (the second walks over).
+  - `nav.rs`: half-metre grid, furniture blocks, walls with a doorway mid-wall (`rooms.ron`
+    `door`), weighted A* + smoothing + path cache.
+  - Godot: `advance_minutes` + `people_json` each minute; people glide between the last two
+    minutes (paused = frozen, animations too); run cycle; clock shows minutes; doorways drawn.
+  - `gm_cli day` demo. Old saves still load (people settle in on load).
+
 ## Next (beyond the design doc's milestones)
 - 3D models (user chose asset packs + Blender): KayKit CC0 packs in `godot/assets/kaykit/`
   (animated adventurers per class, skeleton enemies, dungeon + furniture props), custom
@@ -199,6 +217,9 @@ experience features — ask/plan what they want first if not specified.**
   untracked files.
 - GDScript: `var x := dict["k"] * 2` can't infer a type; write `var x: float = ...`.
 - ron needs the `integer128` feature (ChaCha RNG state in saves).
+- The hall is a debug build unless you run `./scripts/build-godot.sh release` (smoke-godot.sh
+  builds debug). Play and screenshot with the release build: the minute sim is much slower in
+  debug.
 - Test runs must not autosave: main.gd `testing` flag guards `_autosave`.
 - Godot: run `godot --headless --path godot --import` after adding scripts; macOS has no
   `timeout`, use `perl -e 'alarm 120; exec @ARGV' godot ...`. JSON numbers come back as

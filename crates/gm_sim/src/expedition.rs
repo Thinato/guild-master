@@ -170,6 +170,7 @@ impl Expedition {
         validate(world, content, &spec)?;
         for &c in &spec.party {
             world.chars[c].activity = Activity::Expedition;
+            crate::agents::leave(world, c);
         }
         crate::relations::apply_party_thoughts(world, content, &spec.party);
         let (supplies, packed) = crate::hall::pack(world, content, &spec.party);

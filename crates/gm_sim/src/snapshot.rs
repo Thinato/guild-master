@@ -96,11 +96,28 @@ pub struct CharSnap {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DoingSnap {
     pub text: String,
-    /// Grid cell position; None = away from the hall.
+    /// Where they're heading or working, in grid cells; None = away from the hall.
     pub at: Option<(f32, f32)>,
+    /// Where they are right now, in grid cells.
+    pub pos: Option<(f32, f32)>,
+    /// Walking this minute.
+    pub moving: bool,
     pub facing: (f32, f32),
     pub pose: String,
     pub with: Vec<u64>,
+}
+
+/// Just the people at home, for drawing them every minute without a full snapshot.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PeopleSnap {
+    pub tick: u64,
+    pub minute: u32,
+    pub people: Vec<(u64, DoingSnap)>,
+}
+
+pub fn people(world: &World, content: &ContentDb) -> PeopleSnap {
+    let people = world.agents.keys().filter_map(|&id| doing(world, content, id).map(|d| (id.to_u64(), d))).collect();
+    PeopleSnap { tick: world.tick, minute: world.minute, people }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -282,6 +299,8 @@ pub struct WorkRowSnap {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HallSnap {
     pub grid: (i32, i32),
+    /// Doorway width in the middle of each wall.
+    pub door: f32,
     pub rooms: Vec<RoomSnap>,
     pub catalog: Vec<RoomKindSnap>,
     pub work_professions: Vec<(String, String)>,
@@ -384,6 +403,7 @@ pub fn hall(world: &World, content: &ContentDb) -> HallSnap {
     let avg_level = members.iter().map(|&m| world.chars[m].level).sum::<u32>() as f32 / members.len().max(1) as f32;
     HallSnap {
         grid: content.hall_grid,
+        door: content.hall_door,
         rooms,
         catalog,
         work_professions: profs,
@@ -428,6 +448,7 @@ pub struct Snapshot {
     pub tick: u64,
     pub date: String,
     pub hour: u32,
+    pub minute: u32,
     pub season: String,
     pub guild_name: String,
     pub storyteller: String,
@@ -577,18 +598,23 @@ fn doing(world: &World, content: &ContentDb, id: CharId) -> Option<DoingSnap> {
         return Some(DoingSnap {
             text: format!("Away at {}", place.unwrap_or_else(|| "an expedition".into())),
             at: None,
+            pos: None,
+            moving: false,
             facing: (0.0, 1.0),
             pose: "Stand".into(),
             with: Vec::new(),
         });
     }
-    let d = world.doing.get(&id)?;
+    let a = world.agents.get(&id)?;
+    let j = a.job.as_ref()?;
     Some(DoingSnap {
-        text: d.text.clone(),
-        at: d.at,
-        facing: d.facing,
-        pose: format!("{:?}", d.pose),
-        with: d.with.iter().map(|w| w.to_u64()).collect(),
+        text: crate::agents::describe(world, id).unwrap_or_default(),
+        at: Some(j.at),
+        pos: Some(a.pos),
+        moving: a.moving,
+        facing: if a.moving || !j.arrived { (0.0, 0.0) } else { j.facing },
+        pose: format!("{:?}", j.pose),
+        with: crate::agents::company(world, id).iter().map(|w| w.to_u64()).collect(),
     })
 }
 
@@ -839,6 +865,7 @@ pub fn snapshot(world: &World, content: &ContentDb, log_limit: usize) -> Snapsho
         tick: world.tick,
         date: crate::calendar::format(cal, world.tick),
         hour: date.hour,
+        minute: world.minute,
         season: cal.seasons[date.season].clone(),
         guild_name: world.guild_name.clone(),
         storyteller: content.storytellers.get(&world.story.storyteller).map(|s| s.name.clone()).unwrap_or_default(),

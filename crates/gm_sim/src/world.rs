@@ -84,9 +84,15 @@ pub struct World {
     pub next_log_seq: u64,
     /// Headless convenience: auto-assign preferred specs at the unlock level.
     pub auto_spec: bool,
-    /// What everyone at home is doing this hour (recomputed every tick).
+    /// Minutes into the current hour (the hall lives minute by minute).
     #[serde(default)]
-    pub doing: std::collections::BTreeMap<CharId, crate::places::Doing>,
+    pub minute: u32,
+    /// Everyone at home: position, path and current job.
+    #[serde(default)]
+    pub agents: std::collections::BTreeMap<CharId, crate::agents::Agent>,
+    /// Walking grid for the current room layout (rebuilt on demand, not saved).
+    #[serde(skip)]
+    pub nav: Option<std::sync::Arc<crate::nav::Nav>>,
     /// Wild site index -> (day, harvests that day).
     #[serde(default)]
     pub wild_harvests: std::collections::BTreeMap<usize, (i64, u32)>,
@@ -131,7 +137,9 @@ impl World {
             log: Vec::new(),
             next_log_seq: 0,
             auto_spec: false,
-            doing: Default::default(),
+            minute: 0,
+            agents: Default::default(),
+            nav: None,
             wild_harvests: Default::default(),
         }
     }

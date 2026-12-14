@@ -16,7 +16,7 @@
         extreme_break: 5.0,
         break_chance_per_hour: 0.01,
     ),
-    // Needs: 0..1. Decay per in-game hour; restored by the activity table below.
+    // Needs: 0..1. Decay per in-game hour (drained by the minute); restored by the activity table below.
     needs: [
         (need: Rest,        decay: 0.035, low: 0.30, low_thought: "tired",       critical: 0.10, critical_thought: "exhausted"),
         (need: Food,        decay: 0.045, low: 0.30, low_thought: "hungry",      critical: 0.10, critical_thought: "starving"),
@@ -32,14 +32,16 @@
         Work, Work, Work, Work, Train,
         Eat, Socialize, Pray, Leisure, Sleep, Sleep,
     ],
+    // Restored per hour spent doing it (pro-rated by the minute, only once there).
     activity_restores: {
         Sleep: [(Rest, 0.14), (Comfort, 0.01)],
-        // Three meals a day, shared at the tables (company counts for a little social need).
-        Eat: [(Food, 0.45), (Social, 0.08)],
+        // Three 40-minute meals a day (0.45 food each), shared at the tables (company counts
+        // for a little social need).
+        Eat: [(Food, 0.675), (Social, 0.12)],
         Socialize: [(Social, 0.30)],
         Pray: [(Faith, 0.45)],
         Leisure: [(Comfort, 0.35)],
-        Work: [(Recognition, 0.005)],
+        Work: [(Recognition, 0.007)],
         // Infirmary patients are fed, rested and visited; sulkers still eat and sleep.
         Recovering: [(Rest, 0.06), (Food, 0.06), (Comfort, 0.02), (Social, 0.025), (Faith, 0.015)],
         Sulking: [(Rest, 0.05), (Food, 0.05), (Comfort, 0.015)],
@@ -332,6 +334,19 @@
         table_chat_opinion: 0.3,
         floor_rest_mult: 0.6,
         leisure_outdoor_chance: 0.3,
+        // Life minute by minute. 1 cell = 1 metre; at 1x speed a minute passes in ~0.6 s.
+        walk_speed: 2.5,
+        meal_minutes: 40,
+        meal_appetite: 0.85,
+        wake_rest: 0.6,
+        chat_minutes: 20,
+        chat_radius: 8.0,
+        haul_at: 10,
+        haul_minutes: 3,
+        chore_minutes: 30,
+        stroll_minutes: 25,
+        schedule_nudge: 0.15,
+        free_min_minutes: 30,
     ),
     // Exploring dungeon maps.
     delve: (

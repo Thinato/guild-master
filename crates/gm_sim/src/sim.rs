@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use crate::calendar::HOURS_PER_DAY;
 use crate::character::CharId;
-use crate::content::{Activity, ContentDb};
+use crate::content::ContentDb;
 use crate::generate::{self, Spawn};
 use crate::world::World;
 
@@ -186,23 +186,8 @@ impl Sim {
         for id in sim.world.active_ids() {
             crate::mood::refresh(&mut sim.world, &sim.content, id);
         }
-        sim.place_everyone();
+        crate::agents::settle(&mut sim.world, &sim.content);
         sim
-    }
-
-    /// Put everyone where the current hour's schedule says (without spending the hour).
-    fn place_everyone(&mut self) {
-        let (w, c) = (&mut self.world, &*self.content);
-        let scheduled = c.balance.schedule[(w.tick % HOURS_PER_DAY) as usize];
-        for id in w.active_ids() {
-            w.chars[id].activity = scheduled;
-        }
-        crate::places::assign(w, c);
-        for id in w.active_ids() {
-            if w.chars[id].activity == Activity::Work {
-                crate::places::place_worker(w, c, id, &crate::professions::WorkDone::Chores);
-            }
-        }
     }
 
     pub fn apply(&mut self, cmd: Command) -> Result<(), String> {
@@ -287,45 +272,31 @@ impl Sim {
         }
     }
 
-    /// Advance one in-game hour.
-    pub fn tick(&mut self) {
-        let (w, c) = (&mut self.world, &*self.content);
+    /// Advance one in-game minute: everyone at home walks, works, eats, sleeps a little.
+    /// Hourly and daily bookkeeping runs as the hour turns over.
+    pub fn step_minute(&mut self) {
+        let w = &mut self.world;
         if w.expedition.is_some() {
             return; // the hall waits while the party is in the dungeon
         }
+        w.minute += 1;
+        if w.minute >= crate::agents::MINUTES_PER_HOUR {
+            w.minute = 0;
+            self.hour_turns();
+        }
+        let (w, c) = (&mut self.world, &*self.content);
+        crate::agents::step(w, c);
+    }
+
+    fn hour_turns(&mut self) {
+        let (w, c) = (&mut self.world, &*self.content);
         w.tick += 1;
         let hour = (w.tick % HOURS_PER_DAY) as usize;
-        let scheduled = c.balance.schedule[hour];
+        crate::agents::hourly(w, c);
         for id in w.active_ids() {
-            let laid_up = crate::injury::is_laid_up(w, c, id);
-            let ch = &mut w.chars[id];
-            if laid_up && ch.activity != Activity::Expedition {
-                ch.activity = Activity::Recovering;
-            } else if !matches!(ch.activity, Activity::Expedition | Activity::Sulking) {
-                ch.activity = scheduled;
-            }
-        }
-        crate::places::assign(w, c);
-        for id in w.active_ids() {
-            crate::mood::update_needs(w, c, id);
-            if w.chars[id].activity == Activity::Work {
-                let done = crate::professions::work_hour(w, c, id);
-                crate::places::place_worker(w, c, id, &done);
-            }
-            if w.chars[id].activity == Activity::Pray {
-                let temple = crate::hall::restore_mult(w, c, Activity::Pray);
-                crate::faith::deed(w, c, id, crate::content::Deed::Pray, temple);
-            }
-            if w.chars[id].activity == Activity::Train && w.chars[id].level < c.balance.levels.training_level_cap {
-                let yard = crate::hall::restore_mult(w, c, Activity::Train);
-                crate::levels::grant_xp(w, c, id, c.balance.levels.training_xp_per_hour * yard);
-            }
             crate::mood::refresh(w, c, id);
         }
         crate::storyteller::mental_breaks(w, c);
-        if scheduled == Activity::Socialize {
-            crate::social::socialize_hour(w, c);
-        }
         if hour == 0 {
             crate::life::daily(w, c);
             crate::faith::daily(w, c);
@@ -333,6 +304,22 @@ impl Sim {
             crate::professions::daily_medicine(w, c);
             crate::storyteller::daily(w, c);
             crate::hall::daily(w, c);
+        }
+    }
+
+    /// Advance one in-game hour (60 minutes).
+    pub fn tick(&mut self) {
+        for _ in 0..crate::agents::MINUTES_PER_HOUR {
+            if self.world.expedition.is_some() {
+                return;
+            }
+            self.step_minute();
+        }
+    }
+
+    pub fn run_minutes(&mut self, minutes: u64) {
+        for _ in 0..minutes {
+            self.step_minute();
         }
     }
 

@@ -7,6 +7,7 @@ use gm_sim::ContentDb;
 mod balance;
 mod combat;
 mod crafting;
+mod day;
 mod faith;
 mod hall;
 mod loot;
@@ -70,6 +71,7 @@ demos:
   story     M7: half a year under a storyteller (chronicler | hearth_keeper | trickster)
   balance   tuning: win rates vs each boss by level and gear
   slice     the vertical slice played by an automated guild master (dungeon -> forge -> raid)
+  day       a day at the hall minute by minute: who starts doing what, when (--days N to skip ahead)
   hall      M10: rooms, stations, upgrades, spoilage, wages and packed supplies
   saves     M11: save, load and keep playing identically; commitment mode; mods
   help      this text
@@ -96,6 +98,7 @@ fn main() {
         "balance" => balance::balance_demo(&args),
         "slice" => slice::slice_demo(&args),
         "hall" => hall::hall_demo(&args),
+        "day" => day::day_demo(&args),
         "saves" => saves::saves_demo(&args),
         _ => print!("{HELP}"),
     }

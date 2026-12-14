@@ -6,28 +6,6 @@ use crate::ids::thought as th;
 use crate::world::World;
 
 /// Decay needs by one hour and restore those the current activity satisfies.
-pub fn update_needs(world: &mut World, content: &ContentDb, who: CharId) {
-    let activity = world.chars[who].activity;
-    let room =
-        crate::hall::restore_mult(world, content, activity) * world.doing.get(&who).map_or(1.0, |d| d.restore_mult);
-    if content.balance.activity_restores.contains_key(&activity)
-        && let Some(t) = crate::hall::activity_thought(world, content, activity)
-    {
-        world.add_thought(content, who, &t, None);
-    }
-    let c = &mut world.chars[who];
-    for def in &content.balance.needs {
-        let v = c.needs.entry(def.need).or_insert(1.0);
-        *v = (*v - def.decay).max(0.0);
-    }
-    if let Some(restores) = content.balance.activity_restores.get(&c.activity) {
-        for (need, amount) in restores {
-            let v = c.needs.entry(*need).or_insert(1.0);
-            *v = (*v + amount * room).min(1.0);
-        }
-    }
-}
-
 pub fn restore_need(c: &mut Character, need: Need, amount: f32) {
     let v = c.needs.entry(need).or_insert(1.0);
     *v = (*v + amount).clamp(0.0, 1.0);
@@ -127,8 +105,7 @@ mod tests {
         refresh(&mut w, &content, id);
         let hungry_mood = w.chars[id].mood;
         assert!(w.chars[id].thoughts.iter().any(|t| t.id == "starving"));
-        w.chars[id].activity = Activity::Eat;
-        update_needs(&mut w, &content, id);
+        restore_need(&mut w.chars[id], Need::Food, 0.45); // a meal
         refresh(&mut w, &content, id);
         assert!(w.chars[id].mood > hungry_mood);
     }

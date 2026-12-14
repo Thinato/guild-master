@@ -62,6 +62,23 @@ impl GuildSim {
         }
     }
 
+    /// Advance the hall by in-game minutes (ignored while an expedition is underway).
+    #[func]
+    fn advance_minutes(&mut self, minutes: i64) {
+        if let Some(sim) = self.sim.as_mut() {
+            sim.run_minutes(minutes.max(0) as u64);
+        }
+    }
+
+    /// Just the people at home (position, what they're doing) as JSON, for drawing them
+    /// every minute (see `gm_sim::snapshot::PeopleSnap`).
+    #[func]
+    fn people_json(&self) -> GString {
+        let Some(sim) = self.sim.as_ref() else { return GString::from("{}") };
+        let snap = gm_sim::snapshot::people(&sim.world, &sim.content);
+        GString::from(serde_json::to_string(&snap).unwrap_or_else(|_| "{}".into()).as_str())
+    }
+
     /// Step the current expedition by `steps` combat ticks.
     #[func]
     fn step_expedition(&mut self, steps: i64) {

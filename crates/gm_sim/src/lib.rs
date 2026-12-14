@@ -4,6 +4,7 @@
 //! It owns every rule and all game state; presentation layers send [`sim::Command`]s and
 //! read state back.
 
+pub mod agents;
 pub mod calendar;
 pub mod character;
 pub mod combat;
@@ -19,6 +20,7 @@ pub mod levels;
 pub mod life;
 pub mod loot;
 pub mod mood;
+pub mod nav;
 pub mod places;
 pub mod professions;
 pub mod relations;

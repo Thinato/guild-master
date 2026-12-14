@@ -1,7 +1,7 @@
 //! Social interactions during free time: chats, arguments, mockery, duels.
 
 use crate::character::CharId;
-use crate::content::{Activity, ContentDb, Need, TraitFlag};
+use crate::content::{ContentDb, Need, TraitFlag};
 use crate::ids::thought as th;
 use crate::relations::{self, change_opinion, opinion};
 use crate::stats::Stat;
@@ -9,23 +9,6 @@ use crate::world::{LogCategory, World};
 
 fn has_flag(world: &World, content: &ContentDb, who: CharId, flag: TraitFlag) -> bool {
     world.chars[who].traits.iter().any(|t| content.trait_has_flag(t, flag))
-}
-
-/// One Socialize hour: some characters strike up an interaction with someone nearby.
-pub fn socialize_hour(world: &mut World, content: &ContentDb) {
-    let present = world.ids_where(|c| c.is_active() && c.activity == Activity::Socialize);
-    if present.len() < 2 {
-        return;
-    }
-    for &a in &present {
-        if !world.rng.chance(content.balance.social.interaction_chance) {
-            continue;
-        }
-        let others: Vec<CharId> = present.iter().copied().filter(|&b| b != a).collect();
-        let weights: Vec<f32> = others.iter().map(|&b| (opinion(world, a, b) + 120.0).max(5.0)).collect();
-        let Some(i) = world.rng.weighted(&weights) else { continue };
-        interact(world, content, a, others[i]);
-    }
 }
 
 pub fn interact(world: &mut World, content: &ContentDb, a: CharId, b: CharId) {
@@ -47,14 +30,14 @@ pub fn interact(world: &mut World, content: &ContentDb, a: CharId, b: CharId) {
     let friction = crate::faith::friction(world, content, a, b);
     if world.rng.chance(p_argue + friction) {
         argue(world, content, a, b);
-        crate::places::note_interaction(world, a, b, "Arguing");
+        crate::agents::start_chat(world, content, a, b, "Arguing");
         if friction > 0.0 {
             world.add_thought(content, a, crate::ids::thought::FAITH_CLASH, Some(b));
             world.add_thought(content, b, crate::ids::thought::FAITH_CLASH, Some(a));
         }
         return;
     }
-    crate::places::note_interaction(world, a, b, "Chatting");
+    crate::agents::start_chat(world, content, a, b, "Chatting");
     let faith_bonus =
         if crate::faith::same_faith(world, a, b) { content.balance.faith.same_faith_chat_bonus } else { 0.0 };
     for (x, y) in [(a, b), (b, a)] {

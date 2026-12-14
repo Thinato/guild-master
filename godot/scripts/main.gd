@@ -17,7 +17,8 @@ const SPEEDS := [0.0, 1.0, 3.0, 10.0, 40.0]  # multiples of 1x
 var sim
 var snap := {}
 var speed := 1
-var hour_accum := 0.0
+var minute_accum := 0.0  # fraction of the current in-game minute
+var clock_minute := 0
 var hall: Node3D
 var ui: CanvasLayer
 var camera: Camera3D
@@ -228,18 +229,25 @@ func _process(delta: float) -> void:
 	else:
 		if dungeon != null:
 			_leave_dungeon()
-		hour_accum += delta * SPEEDS[speed] / HOUR_SECONDS
-		var h := int(hour_accum)
-		if h > 0:
-			hour_accum -= h
-			sim.advance_hours(h)
-			refresh()
+		minute_accum += delta * SPEEDS[speed] * 60.0 / HOUR_SECONDS
+		var n := int(minute_accum)
+		if n > 0:
+			minute_accum -= n
+			var hour_before := int(snap.get("tick", 0))
+			sim.advance_minutes(n)
+			var ps = JSON.parse_string(sim.people_json())
+			if ps is Dictionary:
+				if int(ps.get("tick", 0)) != hour_before:
+					refresh()  # a new hour: the full picture (log, needs, letters)
+				hall.move_people(ps)
+				clock_minute = int(ps.get("minute", 0))
+				ui.set_minute(clock_minute)
 			var day := int(snap.get("tick", 0)) / 24
 			if day != last_autosave_day:
 				last_autosave_day = day
 				_autosave()
-	hall.update_positions(delta, SPEEDS[speed])
-	hall.set_time_of_day(float(int(snap.get("hour", 12))) + hour_accum)
+	hall.update_positions(delta, SPEEDS[speed], minute_accum)
+	hall.set_time_of_day(float(int(snap.get("hour", 12))) + (clock_minute + minute_accum) / 60.0)
 	if placing != "" and dungeon == null:
 		var cell: Vector2i = hall.ground_cell(camera, get_viewport().get_mouse_position())
 		hall.show_ghost(placing_size, cell)

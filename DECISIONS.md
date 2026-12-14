@@ -63,16 +63,54 @@ Choices the design doc leaves open, defaulted so work can continue. Revisit any 
   mods from `<repo>/mods/*` and `user://mods/*`; the example ships in `example_mods/` so
   it isn't on by default.
 
+## Life minute by minute (after the second play-test)
+The user wanted RimWorld: people visibly going places and doing things, nothing moving
+while paused. The hall now lives one in-game minute per step (`Sim::step_minute`; `tick`
+= 60 of them). `world.tick` still counts hours, so calendars, thoughts and expeditions
+are unchanged; hourly (mood, mental breaks) and daily systems run as the hour turns.
+- **Positions live in the sim** (`agents.rs`): each person has a position, a path and a
+  job. Godot only interpolates between the last two minutes, so pausing freezes everyone
+  exactly, and speeding up just makes minutes come faster.
+- **Walking** (`nav.rs`): a half-metre grid over the plot and the wilds; furniture blocks
+  it; rooms have walls on the north, west and east with a doorway in the middle of each
+  (`rooms.ron` `door`; top-row rooms would otherwise be sealed by the room below); the
+  south side is open. A* (8 directions, no corner cutting, heuristic weighted 1.5) plus
+  line-of-sight smoothing; paths cached by (start, goal) square. Pace 2.5 m per in-game
+  minute: a brisk run at 1x, drawn with the run cycle.
+- **Choosing a job:** laid up -> infirmary bed; sulking -> barracks; starving (or hungry
+  outside sleep hours) -> eat; exhausted -> sleep; carrying a full haul -> storehouse;
+  then the hour's schedule: sleep, meals (eat if food < 0.85, else keep company), work
+  (`professions::plan_work` picks craft / repair / gather / chores, the same choice the
+  hourly credit makes). Free hours (socialize, pray, leisure, the training hour for those
+  at the cap) form one block: people pick what they need most (faith -> pray, social ->
+  keep company, comfort -> relax or stroll) with a 0.15 nudge toward the scheduled
+  activity, and stay at least 30 minutes.
+- **Needs** drain every minute and refill only while actually doing the activity (after
+  arriving), at the activity table's rate per hour. A meal takes 40 minutes (Eat restores
+  0.675 food per hour = 0.45 per meal). Walking costs time, so work restores a little more
+  recognition (0.007/h).
+- **Work** is credited per 60 minutes worked (credit carries across jobs): an hour of
+  crafting progress, a repair pass or a gathering roll. Gathered materials are carried and
+  stored at the storehouse when the gatherer has 10, or at the end of the work block.
+  Leaving on an expedition drops what you carry in the storehouse.
+- **Meals:** seats are chosen when you set off, counting everyone already eating at or
+  heading to each table; reactions happen when you sit down. Off-schedule hunger means a
+  meal on your own.
+- **Conversations** replace the socialize hour: each minute, someone free and settled has
+  interaction_chance/60 to talk to another free person within 8 m (weighted by opinion);
+  the second walks over; both chat 20 minutes.
+- **Saves** keep working: the new fields default, and people settle in where they'd be
+  when an older save loads.
+
 ## Living hall and dungeon maps (after the first play-test)
-- **Pacing:** the sim still ticks one in-game hour at a time; the Godot clock runs 1x at
-  35 real seconds per hour (a day is about 14 minutes) with 3x / 10x / 40x. People walk at a
-  real pace (1.4 m/s, scaled with the speed button) to where the sim puts them.
+- **Pacing:** (superseded by "Life minute by minute" below) the Godot clock runs 1x at 35
+  real seconds per hour (a day is about 14 minutes) with 3x / 10x / 40x.
 - **Places (`places.rs`):** rooms list furniture rows in `rooms.ron`; furniture kinds have
   fixed footprints and spots (bed, four seats per table, two per bench, kneeling spots at
   the altar, a work spot at each station, a dummy spot, five around the hearth, cribs).
-  Every hour each member at home gets a `Doing` (text, position, pose, company). Seats
+  Each member's job targets one of these spots (see below). Seats
   within 0.8 m of the north, west or east wall are window seats (windows are drawn on those
-  walls). Placement uses a hash of id and hour, not the world RNG.
+  walls). Cosmetic placement (loose standing spots, strolls) uses a hash, not the world RNG.
 - **Meals:** three a day now (breakfast, lunch, supper; supper replaced one socialize hour;
   meals restore a little social need). Seat choice is greedy in a per-meal order: liked
   tablemates (opinion), a window for Daydreamers, solitude for Loners; others leave a loner

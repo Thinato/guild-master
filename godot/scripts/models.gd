@@ -11,7 +11,7 @@ const CLASS_MODEL := {
 ## Loops for poses / actions (KayKit animation names).
 const POSE_ANIM := {
 	"Stand": "Idle", "Sit": "Sit_Chair_Idle", "Lie": "Lie_Idle", "Kneel": "Sit_Floor_Idle",
-	"Work": "Interact", "Fight": "1H_Melee_Attack_Chop", "Gather": "PickUp", "Walk": "Walking_A",
+	"Work": "Interact", "Fight": "1H_Melee_Attack_Chop", "Gather": "PickUp", "Walk": "Walking_A", "Run": "Running_A",
 	"Cast": "Spellcasting", "Shoot": "1H_Ranged_Shooting", "Downed": "Death_A_Pose", "Cheer": "Cheer",
 }
 

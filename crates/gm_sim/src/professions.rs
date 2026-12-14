@@ -301,47 +301,93 @@ pub enum WorkDone {
         finished: bool,
     },
     Repairing,
-    /// Index into `content.wilds`, and what was gathered ("2 venison"; empty = nothing).
+    /// Index into `content.wilds`, and what was gathered (empty = nothing).
     Gathering {
         site: usize,
-        got: String,
+        yields: Vec<(String, u32)>,
     },
     Chores,
 }
 
-/// One work hour at home, by work priority: craft for work orders (smiths also repair gear),
-/// gather in the wilds, or do chores.
-pub fn work_hour(world: &mut World, content: &ContentDb, who: CharId) -> WorkDone {
+/// What a worker means to do next (so they know where to walk).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum WorkPlan {
+    Craft(String),
+    Repair,
+    /// Index into `content.wilds`.
+    Gather(usize),
+    Chores,
+}
+
+fn priorities(world: &World, who: CharId) -> Vec<String> {
     let mut profs: Vec<(u8, String)> =
         world.chars[who].work_priority.iter().filter(|(_, p)| **p > 0).map(|(k, p)| (*p, k.clone())).collect();
     profs.sort();
-    for (_, prof) in profs {
+    profs.into_iter().map(|(_, p)| p).collect()
+}
+
+/// The recipe to continue or start in a profession, if any.
+fn recipe_for(world: &World, content: &ContentDb, who: CharId, prof: &str) -> Option<String> {
+    match world.craft_progress.get(&who) {
+        Some((r, _)) if content.recipes[r].profession == prof => Some(r.clone()),
+        _ => world
+            .work_orders
+            .iter()
+            .find(|o| {
+                let r = &content.recipes[&o.recipe];
+                // Don't gamble scarce materials on work you'll probably botch.
+                let gap = r.level as i32 - skill(&world.chars[who], prof).level as i32;
+                r.profession == prof
+                    && crate::hall::station_ceiling(world, content, prof).is_some()
+                    && odds(content, gap).0 >= content.balance.professions.min_order_success
+                    && order_wanted(world, content, o)
+                    && has_inputs(world, content, &o.recipe)
+            })
+            .map(|o| o.recipe.clone()),
+    }
+}
+
+/// A site in the wilds with harvests left today for a gathering profession.
+fn wild_site_for(world: &World, content: &ContentDb, prof: &str) -> Option<usize> {
+    let today = world.day();
+    (0..content.wilds.len()).find(|&i| {
+        let s = &content.wilds[i];
+        let used = world.wild_harvests.get(&i).filter(|(d, _)| *d == today).map_or(0, |(_, n)| *n);
+        content.nodes[&s.node].profession == prof && used < s.daily
+    })
+}
+
+fn gear_needs_repair(world: &World, content: &ContentDb) -> bool {
+    let max = content.balance.loot.max_durability;
+    world.items.values().any(|i| i.owner.is_some() && i.durability < max)
+}
+
+/// What a worker would do now, by work priority: craft for work orders (smiths also repair
+/// gear), gather in the wilds, or do chores.
+pub fn plan_work(world: &World, content: &ContentDb, who: CharId) -> WorkPlan {
+    for prof in priorities(world, who) {
         if content.professions[&prof].kind == ProfKind::Gathering {
-            if let Some(done) = gather_wilds(world, content, who, &prof) {
-                return done;
+            if let Some(site) = wild_site_for(world, content, &prof) {
+                return WorkPlan::Gather(site);
             }
             continue;
         }
-        // Continue or start a work order in this profession.
-        let current = world.craft_progress.get(&who).cloned();
-        let recipe = match current {
-            Some((r, _)) if content.recipes[&r].profession == prof => Some(r),
-            _ => world
-                .work_orders
-                .iter()
-                .find(|o| {
-                    let r = &content.recipes[&o.recipe];
-                    // Don't gamble scarce materials on work you'll probably botch.
-                    let gap = r.level as i32 - skill(&world.chars[who], &prof).level as i32;
-                    r.profession == prof
-                        && crate::hall::station_ceiling(world, content, &prof).is_some()
-                        && odds(content, gap).0 >= content.balance.professions.min_order_success
-                        && order_wanted(world, content, o)
-                        && has_inputs(world, content, &o.recipe)
-                })
-                .map(|o| o.recipe.clone()),
-        };
-        if let Some(r) = recipe {
+        if let Some(r) = recipe_for(world, content, who, &prof) {
+            return WorkPlan::Craft(r);
+        }
+        if prof == "blacksmithing" && gear_needs_repair(world, content) {
+            return WorkPlan::Repair;
+        }
+    }
+    WorkPlan::Chores
+}
+
+/// One hour of work at home on whatever `plan_work` picks now.
+pub fn work_hour(world: &mut World, content: &ContentDb, who: CharId) -> WorkDone {
+    match plan_work(world, content, who) {
+        WorkPlan::Gather(site) => gather_wilds(world, content, who, site),
+        WorkPlan::Craft(r) => {
+            let prof = content.recipes[&r].profession.clone();
             let speed = 1.0 + prof_stat(world, content, who, &prof, Stat::WorkSpeed);
             let done = world.craft_progress.get(&who).map(|(_, h)| *h).unwrap_or(0.0) + speed;
             let finished = done >= content.recipes[&r].hours;
@@ -355,35 +401,31 @@ pub fn work_hour(world: &mut World, content: &ContentDb, who: CharId) -> WorkDon
             } else {
                 world.craft_progress.insert(who, (r.clone(), done));
             }
-            return WorkDone::Crafting { recipe: r, finished };
+            WorkDone::Crafting { recipe: r, finished }
         }
-        if prof == "blacksmithing" && repair_hour(world, content, who) {
-            return WorkDone::Repairing;
+        WorkPlan::Repair => {
+            repair_hour(world, content, who);
+            WorkDone::Repairing
         }
+        WorkPlan::Chores => WorkDone::Chores,
     }
-    WorkDone::Chores
 }
 
-/// Work a site in the wilds around the hall for a gathering profession, if one has
-/// harvests left today. Haul goes straight to the stockpile.
-fn gather_wilds(world: &mut World, content: &ContentDb, who: CharId, prof: &str) -> Option<WorkDone> {
+/// Work a site in the wilds for an hour. The haul goes to the stockpile (the caller may
+/// have the worker carry it there).
+fn gather_wilds(world: &mut World, content: &ContentDb, who: CharId, site: usize) -> WorkDone {
     let today = world.day();
-    let used = |w: &World, i: usize| w.wild_harvests.get(&i).filter(|(d, _)| *d == today).map_or(0, |(_, n)| *n);
-    let site = (0..content.wilds.len()).find(|&i| {
-        let s = &content.wilds[i];
-        content.nodes[&s.node].profession == prof && used(world, i) < s.daily
-    })?;
     let out = gather(world, content, who, &content.wilds[site].node);
-    let mut got = Vec::new();
+    let mut yields = Vec::new();
     if out.result == Attempt::Success {
-        let n = used(world, site) + 1;
+        let n = world.wild_harvests.get(&site).filter(|(d, _)| *d == today).map_or(0, |(_, n)| *n) + 1;
         world.wild_harvests.insert(site, (today, n));
         for (m, k) in &out.yields {
             *world.stockpile.entry(m.clone()).or_default() += k;
-            got.push(format!("{k} {}", content.materials[m].name.to_lowercase()));
+            yields.push((m.clone(), *k));
         }
     }
-    Some(WorkDone::Gathering { site, got: got.join(", ") })
+    WorkDone::Gathering { site, yields }
 }
 
 /// A smith restores durability to the guild's gear. Returns false if nothing needed it.

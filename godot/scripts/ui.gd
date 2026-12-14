@@ -341,8 +341,23 @@ func mood_color(m: float) -> String:
 	return "#90f090"
 
 
+var info_snap := {}
+
+
+## Top bar, with the clock to the minute (the date string carries the hour as HH:00).
+func set_minute(minute: int) -> void:
+	var snap := info_snap
+	if snap.is_empty():
+		return
+	var date: String = snap["date"]
+	if date.ends_with(":00"):
+		date = date.substr(0, date.length() - 2) + "%02d" % minute
+	info_label.text = "%s  |  %s  |  %d gold  |  %s" % [snap["guild_name"], date, int(snap["gold"]), snap["storyteller"]]
+
+
 func update(snap: Dictionary) -> void:
-	info_label.text = "%s  |  %s  |  %d gold  |  %s" % [snap["guild_name"], snap["date"], int(snap["gold"]), snap["storyteller"]]
+	info_snap = snap
+	set_minute(int(snap.get("minute", 0)))
 	var tide = snap.get("tide")
 	tide_label.text = "Tide: %s up, %s down" % [", ".join(tide["ascendant"]), ", ".join(tide["waning"])] if tide else "Tide: calm"
 	policy_button.select(POLICIES.find(snap["loot_policy"]))

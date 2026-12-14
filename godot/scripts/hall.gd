@@ -26,16 +26,16 @@ const MD := "res://assets/models/"
 const WOOD := Color(0.45, 0.30, 0.18)
 const DARK_WOOD := Color(0.30, 0.20, 0.12)
 const STONE := Color(0.55, 0.55, 0.58)
-const WALK_SPEED := 1.4  # meters per real second at 1x
 
 var grid := Vector2i(44, 32)
+var door := 1.4  # doorway width in the middle of each wall (from the sim)
 var rooms: Array = []  # RoomSnap dictionaries
 var room_nodes: Array = []
 var rooms_key := ""
 var wild_nodes: Array = []
 var wild_labels: Array = []
 var wilds_built := false
-var people := {}  # id -> {node, body, label, ring, bubble, target, facing, pose, name, text, walking}
+var people := {}  # id -> {node, body, label, ring, bubble, from, to, facing, pose, name, text, walking}
 var graves := {}  # id -> Node3D
 var deer: Array = []  # {node, target}
 var selected_id := 0
@@ -203,15 +203,28 @@ func _rebuild_rooms() -> void:
 		var wall_col := col.darkened(0.35)
 		var w: float = r["w"]
 		var d: float = r["h"]
-		_wall(root, center + Vector3(0, 0, -d / 2.0), w, wall_h, wall_col, false)
-		_wall(root, center + Vector3(-w / 2.0, 0, 0), d, wall_h, wall_col, true)
-		_wall(root, center + Vector3(w / 2.0, 0, 0), d, wall_h, wall_col, true)
+		_door_wall(root, center + Vector3(0, 0, -d / 2.0), w, wall_h, wall_col, false)
+		_door_wall(root, center + Vector3(-w / 2.0, 0, 0), d, wall_h, wall_col, true)
+		_door_wall(root, center + Vector3(w / 2.0, 0, 0), d, wall_h, wall_col, true)
 		for f in r.get("furniture", []):
 			_furniture(root, str(f[0]), float(f[1]), float(f[2]), float(f[3]), float(f[4]))
 		var label_text: String = "%s\n%s" % [r["name"], r["tier_name"]] if r["tier_name"] != r["name"] else r["name"]
 		_label(root, label_text, center + Vector3(0, wall_h + 0.6, -d / 2.0), 30, true)
 		add_child(root)
 		room_nodes.append(root)
+
+
+## A wall with a doorway in the middle (people walk through it), and a beam over the door.
+func _door_wall(parent: Node3D, mid: Vector3, length: float, h: float, col: Color, along_z: bool) -> void:
+	if door <= 0.0 or door >= length - 0.5:
+		_wall(parent, mid, length, h, col, along_z)
+		return
+	var axis := Vector3(0, 0, 1) if along_z else Vector3(1, 0, 0)
+	var seg := (length - door) / 2.0
+	for side in [-1.0, 1.0]:
+		_wall(parent, mid + axis * side * (door / 2.0 + seg / 2.0), seg, h, col, along_z)
+	var thick := Vector3(0.25, 0, 0) if along_z else Vector3(0, 0, 0.25)
+	_box(parent, axis * door + thick + Vector3(0, h - 1.25, 0), mid + Vector3(0, (h + 1.25) / 2.0 + 0.3, 0), col.darkened(0.2))
 
 
 ## A wall with windows: sill, glass panes between posts, lintel. `along_z` = west/east wall.
@@ -465,7 +478,7 @@ func _make_person(m: Dictionary, child: bool) -> Dictionary:
 	ring.visible = false
 	root.add_child(ring)
 	add_child(root)
-	return {"node": root, "body": body, "label": label, "bubble": bubble, "ring": ring, "target": root.position,
+	return {"node": root, "body": body, "label": label, "bubble": bubble, "ring": ring, "from": root.position, "to": root.position,
 		"facing": Vector3(0, 0, 1), "pose": "Stand", "name": m["name"], "text": "", "child": child, "walking": false,
 		"fig": fig}
 
@@ -478,6 +491,7 @@ func _gate() -> Vector3:
 func sync(snap: Dictionary) -> void:
 	var h: Dictionary = snap["hall"]
 	grid = Vector2i(int(h["grid"][0]), int(h["grid"][1]))
+	door = float(h.get("door", 0.0))
 	rooms = h["rooms"]
 	if not wilds_built:
 		_build_wilds(h.get("wilds", []))
@@ -498,16 +512,16 @@ func sync(snap: Dictionary) -> void:
 			seen[id] = true
 			if not people.has(id):
 				people[id] = _make_person(m, group == "children")
-				people[id]["node"].position = _target_of(m)
+				var start := _pos_of(m.get("doing"))
+				people[id]["node"].position = start
+				people[id]["from"] = start
+				people[id]["to"] = start
 			var p: Dictionary = people[id]
-			p["target"] = _target_of(m)
 			var d = m.get("doing")
-			var away: bool = m["activity"] == "Expedition" or (d is Dictionary and d["at"] == null)
+			var away: bool = m["activity"] == "Expedition" or not (d is Dictionary) or d["pos"] == null
 			p["node"].visible = not away
 			if d is Dictionary:
-				p["pose"] = str(d["pose"])
-				p["facing"] = Vector3(float(d["facing"][0]), 0, float(d["facing"][1]))
-				p["text"] = str(d["text"])
+				_apply_doing(p, d)
 			var mood: float = m["mood"]
 			var mood_col := Color(0.9, 0.3, 0.3) if mood < 25 else (Color(0.95, 0.8, 0.3) if mood < 45 else Color(0.6, 0.95, 0.6))
 			p["label"].text = m["name"] + ("\n" + p["text"] if id == selected_id and p["text"] != "" else "")
@@ -530,11 +544,40 @@ func sync(snap: Dictionary) -> void:
 		i += 1
 
 
-func _target_of(m: Dictionary) -> Vector3:
-	var d = m.get("doing")
-	if d is Dictionary and d["at"] != null:
-		return cell_to_world(float(d["at"][0]), float(d["at"][1]))
+func _pos_of(d) -> Vector3:
+	if d is Dictionary and d["pos"] != null:
+		return cell_to_world(float(d["pos"][0]), float(d["pos"][1]))
 	return _gate()
+
+
+func _apply_doing(p: Dictionary, d: Dictionary) -> void:
+	p["pose"] = str(d["pose"])
+	p["facing"] = Vector3(float(d["facing"][0]), 0, float(d["facing"][1]))
+	p["text"] = str(d["text"])
+	p["walking"] = bool(d["moving"])
+
+
+## A new minute from the sim: everyone glides from where they are drawn now to where the sim
+## says they are, over the next minute (see `update_positions`).
+func move_people(ps: Dictionary) -> void:
+	for entry in ps.get("people", []):
+		var id := int(entry[0])
+		if not people.has(id):
+			continue
+		var p: Dictionary = people[id]
+		var d: Dictionary = entry[1]
+		if d["pos"] == null:
+			continue
+		p["from"] = p["node"].position
+		p["to"] = cell_to_world(float(d["pos"][0]), float(d["pos"][1]))
+		if not p["node"].visible:
+			p["node"].visible = true
+			p["node"].position = p["to"]
+			p["from"] = p["to"]
+		_apply_doing(p, d)
+		_set_bubble(p)
+		if id == selected_id:
+			p["label"].text = p["name"] + ("\n" + p["text"] if p["text"] != "" else "")
 
 
 func _set_bubble(p: Dictionary) -> void:
@@ -570,25 +613,24 @@ func _make_grave(f: Dictionary, index: int, memorial: Dictionary) -> Node3D:
 	return root
 
 
-## Per frame: walk people toward their spot, then pose and animate what they're doing.
-## `time_scale` is how much faster than 1x the clock runs (walking keeps up with it).
-func update_positions(delta: float, time_scale := 1.0) -> void:
-	clock += delta
-	var step := WALK_SPEED * maxf(time_scale, 1.0) * delta
+## Per frame: place people between their last two minutes (`frac` = how far into the current
+## minute the clock is), then pose and animate them. `time_scale` is the clock speed (0 =
+## paused: everything holds still).
+func update_positions(delta: float, time_scale: float, frac: float) -> void:
+	clock += delta * time_scale
+	var t := clampf(frac, 0.0, 1.0)
 	for id in people:
 		var p: Dictionary = people[id]
 		var node: Node3D = p["node"]
-		var to: Vector3 = p["target"] - node.position
+		var to: Vector3 = p["to"] - p["from"]
 		to.y = 0
-		var dist := to.length()
-		var walking := dist > 0.05
+		node.position = p["from"].lerp(p["to"], t)
+		var walking: bool = p["walking"] and to.length() > 0.01
 		if walking:
-			node.position += to / dist * minf(dist, step)
-			_face(node, to, delta * 10.0)
-		else:
-			node.position = p["target"]
-			_face(node, p["facing"], delta * 6.0)
-		_pose(p, walking and dist > 0.3, float(id % 97))
+			_face(node, to, delta * 10.0 * maxf(time_scale, 0.0))
+		elif p["facing"].length() > 0.01:
+			_face(node, p["facing"], delta * 6.0 * time_scale)
+		_pose(p, walking, float(id % 97), time_scale)
 	for d in deer:
 		var n: Node3D = d["node"]
 		var to: Vector3 = d["target"] - n.position
@@ -598,8 +640,8 @@ func update_positions(delta: float, time_scale := 1.0) -> void:
 				d["target"] = d["home"] + Vector3(randf_range(-3.5, 3.5), 0, randf_range(-3.5, 3.5))
 				d["wait"] = randf_range(2, 8)
 		else:
-			n.position += to.normalized() * minf(to.length(), 0.8 * maxf(time_scale, 1.0) * delta)
-			_face(n, to, delta * 4.0)
+			n.position += to.normalized() * minf(to.length(), 0.8 * time_scale * delta)
+			_face(n, to, delta * 4.0 * time_scale)
 
 
 func _face(node: Node3D, dir: Vector3, rate: float) -> void:
@@ -609,12 +651,14 @@ func _face(node: Node3D, dir: Vector3, rate: float) -> void:
 	node.rotation.y = lerp_angle(node.rotation.y, want, clampf(rate, 0.0, 1.0))
 
 
-func _pose(p: Dictionary, walking: bool, phase: float) -> void:
+func _pose(p: Dictionary, walking: bool, phase: float, time_scale := 1.0) -> void:
 	var body: Node3D = p["body"]
 	var fig: Dictionary = p["fig"]
 	if not fig.is_empty():
-		var pose: String = "Walk" if walking else p["pose"]
-		Models.play(fig, pose)
+		# People cover a few metres per in-game minute: a brisk run at 1x. The cycle keeps
+		# pace with the clock, and everything freezes when it's paused.
+		var pose: String = "Run" if walking else p["pose"]
+		Models.play(fig, pose, time_scale if walking else minf(time_scale, 1.5))
 		var y := 0.0
 		if pose == "Lie" and not str(p["text"]).begins_with("Sleeping on the floor"):
 			y = 0.42  # on the mattress

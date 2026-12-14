@@ -4,6 +4,9 @@
 // thought: a memory thought for doing the activity in a room of that tier (room impressiveness).
 (
     grid: (44, 32),
+    // Each room has walls on the north, west and east (the south is open), with a doorway
+    // this wide in the middle of each wall.
+    door: 1.4,
     // Rooms present at the start of a new game: (kind, x, y), all at tier 0.
     start: [
         ("barracks", 1, 1), ("dining_hall", 11, 1), ("workshop", 21, 1), ("temple", 31, 1),
