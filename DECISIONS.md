@@ -88,7 +88,7 @@ are unchanged; hourly (mood, mental breaks) and daily systems run as the hour tu
 - **Needs** drain every minute and refill only while actually doing the activity (after
   arriving), at the activity table's rate per hour. A meal takes 40 minutes (Eat restores
   0.675 food per hour = 0.45 per meal). Walking costs time, so work restores a little more
-  recognition (0.007/h).
+  recognition (0.006/h: about the old daily total once walking time is counted).
 - **Work** is credited per 60 minutes worked (credit carries across jobs): an hour of
   crafting progress, a repair pass or a gathering roll. Gathered materials are carried and
   stored at the storehouse when the gatherer has 10, or at the end of the work block.

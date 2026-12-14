@@ -240,6 +240,7 @@ func _process(delta: float) -> void:
 				if int(ps.get("tick", 0)) != hour_before:
 					refresh()  # a new hour: the full picture (log, needs, letters)
 				hall.move_people(ps)
+				ui.update_doing(ps)
 				clock_minute = int(ps.get("minute", 0))
 				ui.set_minute(clock_minute)
 			var day := int(snap.get("tick", 0)) / 24

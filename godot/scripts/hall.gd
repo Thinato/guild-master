@@ -468,6 +468,16 @@ func _make_person(m: Dictionary, child: bool) -> Dictionary:
 	var label := _label(root, m["name"], Vector3(0, 1.95 * scale, 0), 22)
 	label.outline_size = 8
 	var bubble := _label(root, "", Vector3(0, 2.35 * scale, 0), 40)
+	# A sack in their arms while they carry a haul to the storehouse.
+	var sack := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.22 * scale
+	sm.height = 0.36 * scale
+	sack.mesh = sm
+	sack.position = Vector3(0, 1.05 * scale, -0.32 * scale)
+	sack.material_override = _mat(Color(0.62, 0.5, 0.32))
+	sack.visible = false
+	root.add_child(sack)
 	var ring := MeshInstance3D.new()
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.42
@@ -478,7 +488,7 @@ func _make_person(m: Dictionary, child: bool) -> Dictionary:
 	ring.visible = false
 	root.add_child(ring)
 	add_child(root)
-	return {"node": root, "body": body, "label": label, "bubble": bubble, "ring": ring, "from": root.position, "to": root.position,
+	return {"node": root, "body": body, "label": label, "bubble": bubble, "ring": ring, "sack": sack, "from": root.position, "to": root.position,
 		"facing": Vector3(0, 0, 1), "pose": "Stand", "name": m["name"], "text": "", "child": child, "walking": false,
 		"fig": fig}
 
@@ -555,6 +565,7 @@ func _apply_doing(p: Dictionary, d: Dictionary) -> void:
 	p["facing"] = Vector3(float(d["facing"][0]), 0, float(d["facing"][1]))
 	p["text"] = str(d["text"])
 	p["walking"] = bool(d["moving"])
+	p["sack"].visible = int(d.get("carrying", 0)) > 0
 
 
 ## A new minute from the sim: everyone glides from where they are drawn now to where the sim

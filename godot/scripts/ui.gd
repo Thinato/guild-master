@@ -389,6 +389,21 @@ func _find_member(snap: Dictionary, id: int) -> Dictionary:
 	return {}
 
 
+var detail_doing := ""
+
+
+## Every in-game minute: keep "what they're doing" in the detail panel current.
+func update_doing(ps: Dictionary) -> void:
+	for entry in ps.get("people", []):
+		if int(entry[0]) != selected_id:
+			continue
+		var now: String = entry[1]["text"]
+		if detail_doing != "" and now != detail_doing:
+			detail.text = detail.text.replace("— " + detail_doing + "\n", "— " + now + "\n")
+			detail_doing = now
+		return
+
+
 func _update_detail(snap: Dictionary) -> void:
 	for c in spec_box.get_children():
 		c.queue_free()
@@ -399,6 +414,7 @@ func _update_detail(snap: Dictionary) -> void:
 	var t := "[b][font_size=20]%s[/font_size][/b]  (%s, age %d)\n" % [m["full_name"], m["status"], int(m["age"])]
 	t += "Level %d %s — %s (%s)\n" % [int(m["level"]), m["class_name"], m["spec_name"] if m["spec_name"] else "no spec", m["role"]]
 	var doing: String = m["doing"]["text"] if m.get("doing") is Dictionary else m["activity"]
+	detail_doing = doing
 	t += "Mood [color=%s]%d[/color] — %s\n" % [mood_color(m["mood"]), int(m["mood"]), doing]
 	t += "Faith: %s (favor %d)\n" % [m["god"] if m["god"] else "faithless", int(m["favor"])]
 	t += "Traits: %s\n" % ", ".join(m["traits"])

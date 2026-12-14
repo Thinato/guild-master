@@ -102,6 +102,8 @@ pub struct DoingSnap {
     pub pos: Option<(f32, f32)>,
     /// Walking this minute.
     pub moving: bool,
+    /// Materials in their arms (gatherers on the way to the storehouse).
+    pub carrying: u32,
     pub facing: (f32, f32),
     pub pose: String,
     pub with: Vec<u64>,
@@ -600,6 +602,7 @@ fn doing(world: &World, content: &ContentDb, id: CharId) -> Option<DoingSnap> {
             at: None,
             pos: None,
             moving: false,
+            carrying: 0,
             facing: (0.0, 1.0),
             pose: "Stand".into(),
             with: Vec::new(),
@@ -612,6 +615,7 @@ fn doing(world: &World, content: &ContentDb, id: CharId) -> Option<DoingSnap> {
         at: Some(j.at),
         pos: Some(a.pos),
         moving: a.moving,
+        carrying: a.carrying.iter().map(|(_, k)| k).sum(),
         facing: if a.moving || !j.arrived { (0.0, 0.0) } else { j.facing },
         pose: format!("{:?}", j.pose),
         with: crate::agents::company(world, id).iter().map(|w| w.to_u64()).collect(),

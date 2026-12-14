@@ -2,11 +2,10 @@
 
 ## Current milestone
 M11 done — all design-doc milestones (M0-M11) complete.
-**Status (2026-12-14): play-test 2 in progress: the hall now lives minute by minute
-(RimWorld-style: real positions, walking with pathfinding, need-driven jobs; see "Play-test
-2" below). User approved all four phases: (1) minute clock + positions + pathing + pause
-fix, (2) jobs replace the timetable, (3) meals/chats emerge from what people do, (4)
-rebalance. Knowledge base in `kb/` (read it first; see CLAUDE.md).**
+**Status (2026-12-14): play-test 2 feedback addressed: the hall lives minute by minute
+(RimWorld-style: real positions, walking with pathfinding, need-driven jobs, pause freezes
+everything; see "Play-test 2" below). All four approved phases done; waiting for the user's
+next play-test. Knowledge base in `kb/` (read it first; see CLAUDE.md).**
 
 ## Resume checklist (after compaction)
 1. Read PROGRESS.md (this), DECISIONS.md, CLAUDE.md; `git status --short --branch`.
@@ -185,6 +184,12 @@ rebalance. Knowledge base in `kb/` (read it first; see CLAUDE.md).**
   - Godot: `advance_minutes` + `people_json` each minute; people glide between the last two
     minutes (paused = frozen, animations too); run cycle; clock shows minutes; doorways drawn.
   - `gm_cli day` demo. Old saves still load (people settle in on load).
+  - Balance check vs the hourly build (seeds 1-6 slice): raid wins 44 vs 49, crafting ~10%
+    lower (walking to stations), same survival; day-30 mood ~37 vs ~34 (free time now goes
+    to the neediest need). Work recognition 0.006/h. Spoilage/overflow of wild haul is as
+    before (pre-existing). `profile.dev` optimizes gm_sim: the debug soak test takes ~30 s.
+  - Detail panel's "doing" line and the top-bar clock update every minute; carriers show a
+    sack.
 
 ## Next (beyond the design doc's milestones)
 - 3D models (user chose asset packs + Blender): KayKit CC0 packs in `godot/assets/kaykit/`

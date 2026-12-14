@@ -41,7 +41,7 @@
         Socialize: [(Social, 0.30)],
         Pray: [(Faith, 0.45)],
         Leisure: [(Comfort, 0.35)],
-        Work: [(Recognition, 0.007)],
+        Work: [(Recognition, 0.006)],
         // Infirmary patients are fed, rested and visited; sulkers still eat and sleep.
         Recovering: [(Rest, 0.06), (Food, 0.06), (Comfort, 0.02), (Social, 0.025), (Faith, 0.015)],
         Sulking: [(Rest, 0.05), (Food, 0.05), (Comfort, 0.015)],
